@@ -9,6 +9,22 @@ flutter test
 flutter test --platform chrome test/web_storage_test.dart
 ```
 
+## Releases
+
+[GitHub Releases](https://github.com/Bolvis/fake-person-generator/releases) contain:
+
+- **Windows:** a `-setup.exe` installer (per user, no admin rights needed) and a `-portable.zip`. Both include the Visual C++ runtime.
+- **macOS:** a zipped `.app`. It is unsigned, so open it the first time with right-click → Open.
+- **Web:** a `-web.zip` built for WebAssembly, with a JavaScript fallback. Serve the unzipped folder over HTTP, for example with `python -m http.server`. Browsers do not load it from `file://`.
+
+To build them:
+
+```sh
+powershell -ExecutionPolicy Bypass -File tool/release_windows.ps1  # needs Inno Setup 6
+flutter build web --wasm --release                                  # zip build/web
+flutter build macos --release   # then: ditto -c -k --keepParent <app> <zip>
+```
+
 ## Presets and visible fields
 
 The ⚙ (tune) button next to **Regenerate all** chooses which fields are shown. A section whose fields are all hidden disappears. This choice is kept across restarts but is not part of a preset.
