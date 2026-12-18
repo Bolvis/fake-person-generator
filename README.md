@@ -1,6 +1,6 @@
 # Fake Person Generator
 
-A small Flutter desktop app (macOS, Windows, Linux) for generating safe test data: a fake person (name, birth date, email, phone, national ID number) and IBANs. Every field has a copy button.
+A small Flutter app for desktop (macOS, Windows, Linux) and the web that generates safe test data: a fake person (name, birth date, email, phone, national ID number) and IBANs. Every field has a copy button, and ⌘/Ctrl+G regenerates everything.
 
 ```sh
 flutter run -d macos      # or windows / linux
