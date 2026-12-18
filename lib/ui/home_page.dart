@@ -10,6 +10,7 @@ import '../data/countries.dart';
 import '../data/iban.dart';
 import '../data/person.dart';
 import 'copy_field.dart';
+import 'filterable_dropdown.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -51,6 +52,22 @@ class _HomePageState extends State<HomePage> {
       generateIban(_random, _ibanCountry.code, _ibanCountry.iban, _bank);
 
   void _regeneratePerson() => setState(() => _person = _newPerson());
+
+  /// Applies a typed age bound, keeping the range valid (the other bound
+  /// moves along when the typed one crosses it).
+  void _setAgeBound({int? min, int? max}) => setState(() {
+    var start = (min ?? _ages.start.round()).clamp(0, 100);
+    var end = (max ?? _ages.end.round()).clamp(0, 100);
+    if (start > end) {
+      if (min != null) {
+        end = start;
+      } else {
+        start = end;
+      }
+    }
+    _ages = RangeValues(start.toDouble(), end.toDouble());
+    _person = _newPerson();
+  });
   void _regenerateIban() => setState(() => _iban = _newIban());
   void _regenerateAll() => setState(() {
     _person = _newPerson();
@@ -154,10 +171,25 @@ class _HomePageState extends State<HomePage> {
           }),
         ),
         SizedBox(
-          width: 360,
+          width: 420,
           child: Row(
             children: [
-              Text('Age ${_ages.start.round()}–${_ages.end.round()}'),
+              const Text('Age'),
+              const SizedBox(width: 8),
+              _AgeField(
+                label: 'Min age',
+                value: _ages.start.round(),
+                onCommit: (v) => _setAgeBound(min: v),
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 6),
+                child: Text('–'),
+              ),
+              _AgeField(
+                label: 'Max age',
+                value: _ages.end.round(),
+                onCommit: (v) => _setAgeBound(max: v),
+              ),
               Expanded(
                 child: RangeSlider(
                   values: _ages,
@@ -241,13 +273,13 @@ class _HomePageState extends State<HomePage> {
             _iban = _newIban();
           }),
         ),
-        DropdownMenu<Bank?>(
+        FilterableDropdown<Bank?>(
           key: ValueKey(_ibanCountry.code),
-          label: const Text('Bank (optional)'),
+          label: 'Bank (optional)',
           width: 260,
-          initialSelection: _bank,
+          value: _bank,
           enabled: spec.banks.isNotEmpty,
-          dropdownMenuEntries: [
+          entries: [
             const DropdownMenuEntry<Bank?>(value: null, label: 'Random bank'),
             for (final b in spec.banks)
               DropdownMenuEntry<Bank?>(value: b, label: b.name),
@@ -304,18 +336,104 @@ class _HomePageState extends State<HomePage> {
     required CountryProfile value,
     required ValueChanged<CountryProfile> onChanged,
   }) {
-    return DropdownMenu<CountryProfile>(
-      label: Text(label),
+    return FilterableDropdown<CountryProfile>(
+      label: label,
       width: 230,
-      initialSelection: value,
-      requestFocusOnTap: false,
-      dropdownMenuEntries: [
+      value: value,
+      entries: [
         for (final c in countries)
           DropdownMenuEntry(value: c, label: '${c.name} (${c.code})'),
       ],
-      onSelected: (c) {
-        if (c != null) onChanged(c);
-      },
+      onSelected: onChanged,
+    );
+  }
+}
+
+/// A small numeric field for one end of the age range. The typed value is
+/// applied on Enter or when the field loses focus; while the field is not
+/// being edited it follows [value] (e.g. when the slider moves).
+class _AgeField extends StatefulWidget {
+  const _AgeField({
+    required this.label,
+    required this.value,
+    required this.onCommit,
+  });
+
+  final String label;
+  final int value;
+  final ValueChanged<int> onCommit;
+
+  @override
+  State<_AgeField> createState() => _AgeFieldState();
+}
+
+class _AgeFieldState extends State<_AgeField> {
+  late final _text = TextEditingController(text: '${widget.value}');
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (_focus.hasFocus) {
+        _text.selection = TextSelection(
+          baseOffset: 0,
+          extentOffset: _text.text.length,
+        );
+      } else {
+        _commit();
+      }
+    });
+  }
+
+  @override
+  void didUpdateWidget(_AgeField old) {
+    super.didUpdateWidget(old);
+    final changed = old.value != widget.value;
+    if ((changed || !_focus.hasFocus) && _text.text != '${widget.value}') {
+      _text.text = '${widget.value}';
+    }
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _commit() {
+    final parsed = int.tryParse(_text.text)?.clamp(0, 100);
+    if (parsed != null && parsed != widget.value) {
+      widget.onCommit(parsed);
+    } else {
+      // Empty, out of range or unchanged: show the value actually in use.
+      _text.text = '${widget.value}';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: widget.label,
+      child: SizedBox(
+        width: 56,
+        child: TextField(
+          controller: _text,
+          focusNode: _focus,
+          textAlign: TextAlign.center,
+          keyboardType: TextInputType.number,
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(3),
+          ],
+          decoration: const InputDecoration(
+            isDense: true,
+            border: OutlineInputBorder(),
+          ),
+          onSubmitted: (_) => _commit(),
+        ),
+      ),
     );
   }
 }
