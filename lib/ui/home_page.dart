@@ -418,7 +418,7 @@ class _PersonSection extends StatelessWidget {
     required this.onGenerate,
   });
 
-  /// Whether a field is shown; hidden fields are also left out of "copy all".
+  /// Whether a field is shown.
   final bool Function(OutputField) visible;
   final Person person;
 
@@ -447,17 +447,6 @@ class _PersonSection extends StatelessWidget {
         : '${p.ssn.note}\n\nDoes not encode a birth date, so the age range '
               'does not affect it.';
 
-    String allText() => [
-      if (visible(OutputField.fullName)) 'Name: ${p.fullName}',
-      if (visible(OutputField.firstName)) 'First name: ${p.firstName}',
-      if (visible(OutputField.lastName)) 'Last name: ${p.lastName}',
-      'Gender: ${p.gender.name}',
-      if (visible(OutputField.birthDate)) 'Birth date: $birth',
-      if (visible(OutputField.email)) 'Email: ${p.email.value}',
-      if (visible(OutputField.phone)) 'Phone: ${p.phone.value}',
-      if (visible(OutputField.nationalId)) '$ssnLabel: ${p.ssn.value}',
-    ].join('\n');
-
     return _Section(
       title: 'Person',
       icon: Icons.person_outline,
@@ -469,12 +458,6 @@ class _PersonSection extends StatelessWidget {
           onPressed: onGenerate,
           icon: const Icon(Icons.casino_outlined),
           label: const Text('Generate'),
-        ),
-        IconButton(
-          tooltip: 'Copy all person fields',
-          onPressed: () =>
-              copyToClipboard(context, 'all person fields', allText()),
-          icon: const Icon(Icons.copy_all),
         ),
       ],
       children: [

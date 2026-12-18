@@ -8,7 +8,6 @@ import 'package:fake_person_generator/core/settings.dart';
 import 'package:fake_person_generator/main.dart';
 import 'package:fake_person_generator/ui/copy_field.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -358,35 +357,13 @@ void main() {
       expect((await _settingsStore.load()).hiddenFields, isEmpty);
     });
 
-    testWidgets('saved choices apply at startup; copy all skips them', (
-      tester,
-    ) async {
+    testWidgets('saved choices apply at startup', (tester) async {
       await _pumpApp(
         tester,
         settings: const Settings(hiddenFields: {OutputField.email}),
       );
       expect(labels(tester), isNot(contains('Email')));
-
-      String? copied;
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        (call) async {
-          if (call.method == 'Clipboard.setData') {
-            copied = (call.arguments as Map)['text'] as String;
-          }
-          return null;
-        },
-      );
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          SystemChannels.platform,
-          null,
-        ),
-      );
-      await tester.tap(find.byTooltip('Copy all person fields'));
-      await tester.pump();
-      expect(copied, contains('Phone: '));
-      expect(copied, isNot(contains('Email')));
+      expect(labels(tester), contains('Phone'));
     });
 
     testWidgets('hiding every field of a section hides the section', (

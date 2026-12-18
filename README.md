@@ -11,7 +11,7 @@ flutter test --platform chrome test/web_storage_test.dart
 
 ## Presets and visible fields
 
-The ⚙ (tune) button next to **Regenerate all** chooses which fields are shown. Hidden fields are also left out of "Copy all person fields", and a section whose fields are all hidden disappears. This choice is kept across restarts but is not part of a preset.
+The ⚙ (tune) button next to **Regenerate all** chooses which fields are shown. A section whose fields are all hidden disappears. This choice is kept across restarts but is not part of a preset.
 
 Saved presets are stored in `presets.json`, and the visible fields in `settings.json`, in the app's Application Support folder on desktop. On the web both go in the browser's `localStorage`.
 
