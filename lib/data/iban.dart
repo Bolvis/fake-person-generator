@@ -1,8 +1,10 @@
 import 'dart:math';
 
 import '../core/checksums.dart';
+import '../core/models.dart';
 import '../core/random_utils.dart';
 
+/// A real bank, so that generated IBANs look like ones it would issue.
 class Bank {
   const Bank(this.name, this.templates);
 
@@ -12,6 +14,7 @@ class Bank {
   final List<String> templates;
 }
 
+/// How one country builds its IBANs.
 class IbanSpec {
   const IbanSpec({
     required this.length,
@@ -23,19 +26,38 @@ class IbanSpec {
   final int length;
   final List<Bank> banks;
 
-  /// Builds the BBAN from an expanded bank prefix (empty when [banks] is empty).
+  /// Builds the BBAN from an expanded bank prefix (empty when [banks] is
+  /// empty).
   final String Function(Random r, String prefix) buildBban;
+
+  /// Country-specific caveat, appended to the IBAN's safety note.
   final String? note;
 }
 
+const _ibanNote =
+    'Passes the IBAN MOD-97 check and the national check digits where they '
+    'exist. The account number is random, so it could belong to a real '
+    'account. Never send money to it.';
+
+/// A generated IBAN with the bank it was built for.
 class IbanResult {
-  const IbanResult(this.iban, this.bankName);
+  const IbanResult(this.iban, this.bankName, {this.countryNote});
 
   /// Compact form, no spaces.
   final String iban;
   final String? bankName;
+
+  /// The [IbanSpec.note] of the country the IBAN was generated for.
+  final String? countryNote;
+
+  /// No range is reserved for fictional IBANs, so every IBAN is format-only.
+  Safety get safety => Safety.formatOnly;
+
+  String get note =>
+      countryNote == null ? _ibanNote : '$_ibanNote\n\n$countryNote';
 }
 
+/// Generates an IBAN for [bank], or for a random bank of [spec] when null.
 IbanResult generateIban(
   Random r,
   String countryCode,
@@ -47,7 +69,8 @@ IbanResult generateIban(
   final bban = spec.buildBban(r, prefix);
   final iban = '$countryCode${ibanCheckDigits(countryCode, bban)}$bban';
   assert(iban.length == spec.length, '$countryCode IBAN length ${iban.length}');
-  return IbanResult(iban, chosen?.name);
+  assert(isValidIban(iban), '$iban fails the MOD-97 check');
+  return IbanResult(iban, chosen?.name, countryNote: spec.note);
 }
 
 // ---------------------------------------------------------------------------

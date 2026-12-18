@@ -21,9 +21,9 @@ Saved presets are stored in `presets.json` in the app's Application Support fold
 |---|---|
 | **Reserved** | From a range officially reserved for fiction or examples (emails on `example.com/.net/.org`; phones in SE, FR and UK). |
 | **Test range** | From a range reserved for test identities (FI HETU individual number 900–999; NO synthetic fødselsnummer with month + 80). |
-| **Format only** | Valid format and checksum only, so it could match a real value. Use only in test systems. |
+| **Format only** | Valid format and checksum only, so it could match a real value (other phones and ID numbers, and every IBAN). Use only in test systems. |
 
-IBANs pass the MOD-97 check and the national check digits where a country has them. The account numbers are random.
+IBANs pass the MOD-97 check and the national check digits where a country has them. The account numbers are random, so an IBAN could belong to a real account. Hover over a badge for details.
 
 ## Countries
 
