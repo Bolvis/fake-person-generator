@@ -1,0 +1,20 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Fake Person Generator (macOS)",
+      "request": "launch",
+      "type": "dart",
+      "deviceId": "macos"
+    },
+    {
+      // Presets live in localStorage, which is per origin, so the port must
+      // stay the same between runs for saved presets to show up again.
+      "name": "Fake Person Generator (Chrome)",
+      "request": "launch",
+      "type": "dart",
+      "deviceId": "chrome",
+      "args": ["--web-port=5055"]
+    }
+  ]
+}

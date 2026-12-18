@@ -4,8 +4,16 @@ A small Flutter desktop app (macOS, Windows, Linux) for generating safe test dat
 
 ```sh
 flutter run -d macos      # or windows / linux
+flutter run -d chrome --web-port=5055
 flutter test
+flutter test --platform chrome test/web_storage_test.dart
 ```
+
+## Presets
+
+Saved presets are stored in `presets.json` in the app's Application Support folder on desktop, and in the browser's `localStorage` on the web.
+
+`localStorage` belongs to one origin, port included, so run Chrome with a fixed `--web-port` (the VS Code launch configuration does this). Plain `flutter run -d chrome` picks a new port each time, and saved presets seem to vanish. Flutter's Chrome also uses a throwaway profile: its storage is kept in `.dart_tool/chrome-device` only when that Chrome window closes normally.
 
 ## Safety badges
 

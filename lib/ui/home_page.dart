@@ -5,12 +5,14 @@ import 'package:flutter/services.dart';
 
 import '../core/checksums.dart';
 import '../core/models.dart';
+import '../core/presets.dart';
 import '../core/random_utils.dart';
 import '../data/countries.dart';
 import '../data/iban.dart';
 import '../data/person.dart';
 import 'copy_field.dart';
 import 'filterable_dropdown.dart';
+import 'preset_bar.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -35,11 +37,153 @@ class _HomePageState extends State<HomePage> {
   late IbanResult _iban;
   late CountryProfile _ibanResultCountry; // country _iban was generated for
 
+  List<Preset> _presets = [];
+
   @override
   void initState() {
     super.initState();
     _person = _newPerson();
     _iban = _newIban();
+    PresetStore.instance.load().then(
+      (p) {
+        if (mounted) setState(() => _presets = p);
+      },
+      onError: (Object e) {
+        _presetsLoadFailed = true;
+        _showError('Could not load presets: $e');
+      },
+    );
+  }
+
+  /// Set when the presets file exists but could not be read; saving is then
+  /// refused so the unreadable file is not overwritten with an empty list.
+  bool _presetsLoadFailed = false;
+
+  void _showError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Theme.of(context).colorScheme.error,
+        duration: const Duration(seconds: 8),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Presets
+  // ---------------------------------------------------------------------------
+
+  Preset _currentSettings(String name) => Preset(
+    name: name,
+    personCountry: _country.code,
+    gender: _gender,
+    minAge: _ages.start.round(),
+    maxAge: _ages.end.round(),
+    ibanCountry: _ibanCountry.code,
+    bank: _bank?.name,
+  );
+
+  int? get _activePresetIndex {
+    final current = _currentSettings('');
+    final i = _presets.indexWhere((p) => p.sameSettings(current));
+    return i < 0 ? null : i;
+  }
+
+  String _describePreset(Preset p) {
+    String country(String code) =>
+        countries.where((c) => c.code == code).firstOrNull?.name ?? code;
+    final gender = switch (p.gender) {
+      GenderChoice.random => 'any gender',
+      GenderChoice.male => 'male',
+      GenderChoice.female => 'female',
+    };
+    return '${country(p.personCountry)}, $gender, age ${p.minAge}–${p.maxAge} · '
+        'IBAN: ${country(p.ibanCountry)}, ${p.bank ?? 'random bank'}';
+  }
+
+  /// Applies a preset's settings and generates fresh data for them: picking
+  /// a preset is an explicit request for that kind of person.
+  void _applyPreset(int index) {
+    if (index >= _presets.length) return;
+    final p = _presets[index];
+    CountryProfile? byCode(String code) =>
+        countries.where((c) => c.code == code).firstOrNull;
+    setState(() {
+      _country = byCode(p.personCountry) ?? _country;
+      _gender = p.gender;
+      final min = p.minAge.clamp(0, 100);
+      final max = p.maxAge.clamp(min, 100);
+      _ages = RangeValues(min.toDouble(), max.toDouble());
+      _ibanCountry = byCode(p.ibanCountry) ?? _ibanCountry;
+      _bank = _ibanCountry.iban.banks
+          .where((b) => b.name == p.bank)
+          .firstOrNull;
+      _person = _newPerson();
+      _iban = _newIban();
+    });
+  }
+
+  void _setPresets(List<Preset> presets) {
+    setState(() => _presets = presets);
+    if (_presetsLoadFailed) {
+      _showError(
+        'Presets were not saved: the presets file could not be read at '
+        'startup, and saving would overwrite it.',
+      );
+      return;
+    }
+    PresetStore.instance
+        .save(presets)
+        .catchError((Object e) => _showError('Could not save presets: $e'));
+  }
+
+  Future<void> _saveNewPreset() async {
+    final name = await askPresetName(
+      context,
+      title: 'Save preset',
+      initial: '${_country.name}, ${_ages.start.round()}–${_ages.end.round()}',
+      confirmLabel: 'Save',
+    );
+    if (name == null) return;
+    final preset = _currentSettings(name);
+    final existing = _presets.indexWhere((p) => p.name == name);
+    _setPresets([
+      for (var i = 0; i < _presets.length; i++)
+        i == existing ? preset : _presets[i],
+      if (existing < 0) preset,
+    ]);
+  }
+
+  Future<void> _onPresetAction(int index, PresetAction action) async {
+    final p = _presets[index];
+    switch (action) {
+      case PresetAction.update:
+        _setPresets([..._presets]..[index] = _currentSettings(p.name));
+      case PresetAction.rename:
+        final name = await askPresetName(
+          context,
+          title: 'Rename preset',
+          initial: p.name,
+          confirmLabel: 'Rename',
+        );
+        if (name == null || !mounted) return;
+        _setPresets([..._presets]..[index] = p.copyWith(name: name));
+      case PresetAction.delete:
+        _setPresets([..._presets]..removeAt(index));
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text('Deleted preset "${p.name}"'),
+              action: SnackBarAction(
+                label: 'Undo',
+                onPressed: () => _setPresets([..._presets]..insert(index, p)),
+              ),
+            ),
+          );
+    }
   }
 
   // Results are only regenerated on explicit request (Generate buttons or
@@ -90,6 +234,10 @@ class _HomePageState extends State<HomePage> {
             _regenerateAll,
         const SingleActivator(LogicalKeyboardKey.keyG, control: true):
             _regenerateAll,
+        for (final (i, key) in _digitKeys.indexed) ...{
+          SingleActivator(key, meta: true): () => _applyPreset(i),
+          SingleActivator(key, control: true): () => _applyPreset(i),
+        },
       },
       child: Focus(
         autofocus: true,
@@ -112,20 +260,35 @@ class _HomePageState extends State<HomePage> {
               final person = _personCard(context);
               final iban = _ibanCard(context);
               final wide = constraints.maxWidth >= 1100;
+              final cards = wide
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 6, child: person),
+                        const SizedBox(width: 16),
+                        Expanded(flex: 5, child: iban),
+                      ],
+                    )
+                  : Column(
+                      children: [person, const SizedBox(height: 16), iban],
+                    );
               return SingleChildScrollView(
                 padding: const EdgeInsets.all(16),
-                child: wide
-                    ? Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(flex: 6, child: person),
-                          const SizedBox(width: 16),
-                          Expanded(flex: 5, child: iban),
-                        ],
-                      )
-                    : Column(
-                        children: [person, const SizedBox(height: 16), iban],
-                      ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    PresetBar(
+                      presets: _presets,
+                      activeIndex: _activePresetIndex,
+                      describe: _describePreset,
+                      onApply: _applyPreset,
+                      onSaveNew: _saveNewPreset,
+                      onAction: _onPresetAction,
+                    ),
+                    const SizedBox(height: 16),
+                    cards,
+                  ],
+                ),
               );
             },
           ),
@@ -352,6 +515,18 @@ class _HomePageState extends State<HomePage> {
     );
   }
 }
+
+const _digitKeys = [
+  LogicalKeyboardKey.digit1,
+  LogicalKeyboardKey.digit2,
+  LogicalKeyboardKey.digit3,
+  LogicalKeyboardKey.digit4,
+  LogicalKeyboardKey.digit5,
+  LogicalKeyboardKey.digit6,
+  LogicalKeyboardKey.digit7,
+  LogicalKeyboardKey.digit8,
+  LogicalKeyboardKey.digit9,
+];
 
 /// A small numeric field for one end of the age range. The typed value is
 /// applied on Enter or when the field loses focus; while the field is not
