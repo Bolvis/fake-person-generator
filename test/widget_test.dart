@@ -4,9 +4,11 @@ import 'dart:io';
 import 'package:fake_person_generator/core/models.dart';
 import 'package:fake_person_generator/core/preset_storage_io.dart';
 import 'package:fake_person_generator/core/presets.dart';
+import 'package:fake_person_generator/core/settings.dart';
 import 'package:fake_person_generator/main.dart';
 import 'package:fake_person_generator/ui/copy_field.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -27,15 +29,37 @@ class _MemoryStore implements PresetStore {
       text = encodePresets(presets);
 }
 
+/// In-memory stand-in for the settings file, in the same text format.
+class _MemorySettingsStore implements SettingsStore {
+  _MemorySettingsStore([this.text]);
+
+  String? text;
+
+  @override
+  Future<Settings> load() async => switch (text) {
+    final t? => decodeSettings(t),
+    null => const Settings(),
+  };
+
+  @override
+  Future<void> save(Settings settings) async => text = encodeSettings(settings);
+}
+
 late _MemoryStore _store;
+late _MemorySettingsStore _settingsStore;
 
 Future<void> _pumpApp(
   WidgetTester tester, {
   List<Preset>? presets,
+  Settings? settings,
   Size size = const Size(1400, 1000),
 }) async {
   _store = _MemoryStore(presets == null ? null : encodePresets(presets));
   PresetStore.instance = _store;
+  _settingsStore = _MemorySettingsStore(
+    settings == null ? null : encodeSettings(settings),
+  );
+  SettingsStore.instance = _settingsStore;
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -265,11 +289,105 @@ void main() {
     });
   });
 
+  group('visible fields', () {
+    Iterable<String> labels(WidgetTester tester) => tester
+        .widgetList<CopyField>(find.byType(CopyField))
+        .map((f) => f.label);
+
+    Future<void> toggle(WidgetTester tester, String label) async {
+      await tester.tap(find.widgetWithText(CheckboxMenuButton, label));
+      await tester.pumpAndSettle();
+    }
+
+    test('settings round-trip through JSON', () {
+      const s = Settings(hiddenFields: {OutputField.email, OutputField.bank});
+      expect(decodeSettings(encodeSettings(s)).hiddenFields, s.hiddenFields);
+      // Unknown names (e.g. from a newer version) are skipped.
+      expect(
+        decodeSettings('{"hiddenFields": ["email", "shoeSize", 3]}')
+            .hiddenFields,
+        {OutputField.email},
+      );
+      expect(decodeSettings('{}').hiddenFields, isEmpty);
+    });
+
+    testWidgets('the menu hides and shows fields and saves the choice', (
+      tester,
+    ) async {
+      await _pumpApp(tester);
+      await tester.tap(find.byTooltip('Visible fields'));
+      await tester.pumpAndSettle();
+      await toggle(tester, 'Email');
+      await toggle(tester, 'First name');
+
+      // The menu stays open for further toggles.
+      expect(find.widgetWithText(CheckboxMenuButton, 'Phone'), findsOneWidget);
+      expect(labels(tester), isNot(contains('Email')));
+      expect(labels(tester), isNot(contains('First name')));
+      expect(labels(tester), contains('Phone'));
+      expect((await _settingsStore.load()).hiddenFields, {
+        OutputField.email,
+        OutputField.firstName,
+      });
+
+      await tester.tap(find.text('Show all'));
+      await tester.pumpAndSettle();
+      expect(labels(tester), containsAll(['Email', 'First name']));
+      expect((await _settingsStore.load()).hiddenFields, isEmpty);
+    });
+
+    testWidgets('saved choices apply at startup; copy all skips them', (
+      tester,
+    ) async {
+      await _pumpApp(
+        tester,
+        settings: const Settings(hiddenFields: {OutputField.email}),
+      );
+      expect(labels(tester), isNot(contains('Email')));
+
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String;
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await tester.tap(find.byTooltip('Copy all person fields'));
+      await tester.pump();
+      expect(copied, contains('Phone: '));
+      expect(copied, isNot(contains('Email')));
+    });
+
+    testWidgets('hiding every field of a section hides the section', (
+      tester,
+    ) async {
+      await _pumpApp(
+        tester,
+        settings: const Settings(
+          hiddenFields: {OutputField.iban, OutputField.bank},
+        ),
+      );
+      expect(find.text('Person'), findsOneWidget);
+      expect(find.text('Bank (optional)'), findsNothing);
+      expect(find.widgetWithText(FilledButton, 'Generate'), findsOneWidget);
+    });
+  });
+
   testWidgets('an unreadable presets file is reported, not overwritten', (
     tester,
   ) async {
     _store = _MemoryStore('not json');
     PresetStore.instance = _store;
+    SettingsStore.instance = _MemorySettingsStore();
     tester.view.physicalSize = const Size(1400, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -329,5 +447,18 @@ void main() {
     final back = await FilePresetStore(() async => file).load();
     expect(back.single.name, 'DE adult');
     expect(back.single.sameSettings(p), isTrue);
+  });
+
+  test('file settings store writes JSON and reads it back', () async {
+    final dir = await Directory.systemTemp.createTemp('settings_test');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/sub/settings.json');
+    final store = FileSettingsStore(() async => file);
+
+    expect((await store.load()).hiddenFields, isEmpty);
+    await store.save(const Settings(hiddenFields: {OutputField.phone}));
+    expect(File('${file.path}.tmp').existsSync(), isFalse);
+    final back = await FileSettingsStore(() async => file).load();
+    expect(back.hiddenFields, {OutputField.phone});
   });
 }

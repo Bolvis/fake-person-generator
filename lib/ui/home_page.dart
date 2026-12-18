@@ -9,6 +9,7 @@ import '../core/dates.dart';
 import '../core/models.dart';
 import '../core/presets.dart';
 import '../core/random_utils.dart';
+import '../core/settings.dart';
 import '../data/countries.dart';
 import '../data/iban.dart';
 import '../data/person.dart';
@@ -46,13 +47,49 @@ class _HomePageState extends State<HomePage> {
   /// refused so the unreadable file is not overwritten with an empty list.
   bool _presetsLoadFailed = false;
 
+  Settings _settings = const Settings();
+
+  /// Like [_presetsLoadFailed], for the settings file.
+  bool _settingsLoadFailed = false;
+
   @override
   void initState() {
     super.initState();
     _person = _newPerson();
     _iban = _newIban();
     _loadPresets();
+    _loadSettings();
   }
+
+  Future<void> _loadSettings() async {
+    try {
+      final settings = await SettingsStore.instance.load();
+      if (mounted) setState(() => _settings = settings);
+    } catch (e, s) {
+      log('Could not load settings', error: e, stackTrace: s);
+      _settingsLoadFailed = true;
+      _showError('Could not load settings: $e');
+    }
+  }
+
+  Future<void> _setHiddenFields(Set<OutputField> hidden) async {
+    final settings = Settings(hiddenFields: hidden);
+    setState(() => _settings = settings);
+    // An unreadable file is left as it is; the change lasts this session.
+    if (_settingsLoadFailed) return;
+    try {
+      await SettingsStore.instance.save(settings);
+    } catch (e, s) {
+      log('Could not save settings', error: e, stackTrace: s);
+      _showError('Could not save settings: $e');
+    }
+  }
+
+  void _toggleField(OutputField field) => _setHiddenFields(
+    _settings.isVisible(field)
+        ? {..._settings.hiddenFields, field}
+        : ({..._settings.hiddenFields}..remove(field)),
+  );
 
   Future<void> _loadPresets() async {
     try {
@@ -244,7 +281,10 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final showPerson = OutputField.person.any(_settings.isVisible);
+    final showIban = OutputField.ibanFields.any(_settings.isVisible);
     final person = _PersonSection(
+      visible: _settings.isVisible,
       person: _person,
       personCountry: _personCountry,
       country: _country,
@@ -257,6 +297,7 @@ class _HomePageState extends State<HomePage> {
       onGenerate: _regeneratePerson,
     );
     final iban = _IbanSection(
+      visible: _settings.isVisible,
       iban: _iban,
       country: _ibanCountry,
       bank: _bank,
@@ -315,9 +356,14 @@ class _HomePageState extends State<HomePage> {
                               label: const Text('Regenerate all'),
                             ),
                           ),
+                          _FieldsMenu(
+                            settings: _settings,
+                            onToggle: _toggleField,
+                            onShowAll: () => _setHiddenFields({}),
+                          ),
                         ],
                       ),
-                      if (wide)
+                      if (wide && showPerson && showIban)
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           spacing: 8,
@@ -327,8 +373,8 @@ class _HomePageState extends State<HomePage> {
                           ],
                         )
                       else ...[
-                        person,
-                        iban,
+                        if (showPerson) person,
+                        if (showIban) iban,
                       ],
                     ],
                   ),
@@ -359,6 +405,7 @@ const _digitKeys = [
 
 class _PersonSection extends StatelessWidget {
   const _PersonSection({
+    required this.visible,
     required this.person,
     required this.personCountry,
     required this.country,
@@ -371,6 +418,8 @@ class _PersonSection extends StatelessWidget {
     required this.onGenerate,
   });
 
+  /// Whether a field is shown; hidden fields are also left out of "copy all".
+  final bool Function(OutputField) visible;
   final Person person;
 
   /// The country [person] was generated for; [country] may differ until the
@@ -399,12 +448,14 @@ class _PersonSection extends StatelessWidget {
               'does not affect it.';
 
     String allText() => [
-      'Name: ${p.fullName}',
+      if (visible(OutputField.fullName)) 'Name: ${p.fullName}',
+      if (visible(OutputField.firstName)) 'First name: ${p.firstName}',
+      if (visible(OutputField.lastName)) 'Last name: ${p.lastName}',
       'Gender: ${p.gender.name}',
-      'Birth date: $birth',
-      'Email: ${p.email.value}',
-      'Phone: ${p.phone.value}',
-      '$ssnLabel: ${p.ssn.value}',
+      if (visible(OutputField.birthDate)) 'Birth date: $birth',
+      if (visible(OutputField.email)) 'Email: ${p.email.value}',
+      if (visible(OutputField.phone)) 'Phone: ${p.phone.value}',
+      if (visible(OutputField.nationalId)) '$ssnLabel: ${p.ssn.value}',
     ].join('\n');
 
     return _Section(
@@ -435,28 +486,35 @@ class _PersonSection extends StatelessWidget {
         ),
       ],
       children: [
-        CopyField(label: 'Full name', value: p.fullName),
-        CopyField(label: 'First name', value: p.firstName),
-        CopyField(label: 'Last name', value: p.lastName),
-        CopyField(
-          label: 'Birth date',
-          value: '$birth  (age $age)',
-          copyText: birth,
-        ),
-        CopyField.generated(label: 'Email', generated: p.email),
-        CopyField(
-          label: 'Phone',
-          value: p.phone.value,
-          copyText: p.phone.value.replaceAll(' ', ''),
-          safety: p.phone.safety,
-          note: p.phone.note,
-        ),
-        CopyField(
-          label: ssnLabel,
-          value: p.ssn.value,
-          safety: p.ssn.safety,
-          note: ssnNote,
-        ),
+        if (visible(OutputField.fullName))
+          CopyField(label: 'Full name', value: p.fullName),
+        if (visible(OutputField.firstName))
+          CopyField(label: 'First name', value: p.firstName),
+        if (visible(OutputField.lastName))
+          CopyField(label: 'Last name', value: p.lastName),
+        if (visible(OutputField.birthDate))
+          CopyField(
+            label: 'Birth date',
+            value: '$birth  (age $age)',
+            copyText: birth,
+          ),
+        if (visible(OutputField.email))
+          CopyField.generated(label: 'Email', generated: p.email),
+        if (visible(OutputField.phone))
+          CopyField(
+            label: 'Phone',
+            value: p.phone.value,
+            copyText: p.phone.value.replaceAll(' ', ''),
+            safety: p.phone.safety,
+            note: p.phone.note,
+          ),
+        if (visible(OutputField.nationalId))
+          CopyField(
+            label: ssnLabel,
+            value: p.ssn.value,
+            safety: p.ssn.safety,
+            note: ssnNote,
+          ),
       ],
     );
   }
@@ -464,6 +522,7 @@ class _PersonSection extends StatelessWidget {
 
 class _IbanSection extends StatelessWidget {
   const _IbanSection({
+    required this.visible,
     required this.iban,
     required this.country,
     required this.bank,
@@ -472,6 +531,7 @@ class _IbanSection extends StatelessWidget {
     required this.onGenerate,
   });
 
+  final bool Function(OutputField) visible;
   final IbanResult iban;
   final CountryProfile country;
 
@@ -509,15 +569,62 @@ class _IbanSection extends StatelessWidget {
         ),
       ],
       children: [
-        CopyField(
-          label: 'IBAN',
-          value: groupIban(iban.iban),
-          copyText: iban.iban,
-          safety: iban.safety,
-          note: iban.note,
-        ),
-        CopyField(label: 'Bank', value: iban.bankName ?? '—'),
+        if (visible(OutputField.iban))
+          CopyField(
+            label: 'IBAN',
+            value: groupIban(iban.iban),
+            copyText: iban.iban,
+            safety: iban.safety,
+            note: iban.note,
+          ),
+        if (visible(OutputField.bank))
+          CopyField(label: 'Bank', value: iban.bankName ?? '—'),
       ],
+    );
+  }
+}
+
+/// The "Visible fields" menu: a checkbox per field. A section whose fields
+/// are all hidden disappears, controls included.
+class _FieldsMenu extends StatelessWidget {
+  const _FieldsMenu({
+    required this.settings,
+    required this.onToggle,
+    required this.onShowAll,
+  });
+
+  final Settings settings;
+  final ValueChanged<OutputField> onToggle;
+  final VoidCallback onShowAll;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget item(OutputField f) => CheckboxMenuButton(
+      value: settings.isVisible(f),
+      // Stay open so several fields can be toggled in one go.
+      closeOnActivate: false,
+      onChanged: (_) => onToggle(f),
+      child: Text(f.label),
+    );
+    return MenuAnchor(
+      menuChildren: [
+        for (final f in OutputField.person) item(f),
+        const Divider(height: 8),
+        for (final f in OutputField.ibanFields) item(f),
+        const Divider(height: 8),
+        MenuItemButton(
+          onPressed: settings.hiddenFields.isEmpty ? null : onShowAll,
+          leadingIcon: const Icon(Icons.visibility_outlined),
+          child: const Text('Show all'),
+        ),
+      ],
+      builder: (context, controller, _) => IconButton(
+        tooltip: 'Visible fields',
+        isSelected: settings.hiddenFields.isNotEmpty,
+        onPressed: () =>
+            controller.isOpen ? controller.close() : controller.open(),
+        icon: const Icon(Icons.tune),
+      ),
     );
   }
 }

@@ -9,11 +9,13 @@ flutter test
 flutter test --platform chrome test/web_storage_test.dart
 ```
 
-## Presets
+## Presets and visible fields
 
-Saved presets are stored in `presets.json` in the app's Application Support folder on desktop, and in the browser's `localStorage` on the web.
+The ⚙ (tune) button next to **Regenerate all** chooses which fields are shown. Hidden fields are also left out of "Copy all person fields", and a section whose fields are all hidden disappears. This choice is kept across restarts but is not part of a preset.
 
-`localStorage` belongs to one origin, port included, so run Chrome with a fixed `--web-port` (the VS Code launch configuration does this). Plain `flutter run -d chrome` picks a new port each time, and saved presets seem to vanish. Flutter's Chrome also uses a throwaway profile: its storage is kept in `.dart_tool/chrome-device` only when that Chrome window closes normally.
+Saved presets are stored in `presets.json`, and the visible fields in `settings.json`, in the app's Application Support folder on desktop. On the web both go in the browser's `localStorage`.
+
+`localStorage` belongs to one origin, port included, so run Chrome with a fixed `--web-port` (the VS Code launch configuration does this). Plain `flutter run -d chrome` picks a new port each time, and saved presets and settings seem to vanish. Flutter's Chrome also uses a throwaway profile: its storage is kept in `.dart_tool/chrome-device` only when that Chrome window closes normally.
 
 ## Safety badges
 
