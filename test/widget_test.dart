@@ -1,4 +1,5 @@
 import 'package:fake_person_generator/main.dart';
+import 'package:fake_person_generator/ui/copy_field.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -43,7 +44,36 @@ void main() {
 
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
+    // Selecting a country does not regenerate; Generate does.
+    expect(find.text('Personnummer'), findsNothing);
+    await tester.tap(find.widgetWithText(FilledButton, 'Generate').first);
+    await tester.pumpAndSettle();
     expect(find.text('Personnummer'), findsWidgets);
+  });
+
+  testWidgets('changing settings does not regenerate the data', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    String email() => tester
+        .widgetList<CopyField>(find.byType(CopyField))
+        .firstWhere((f) => f.label == 'Email')
+        .value;
+    final before = email();
+
+    await tester.tap(find.text('Female'));
+    await tester.pumpAndSettle();
+    final ageFields = find.byWidgetPredicate(
+      (w) => w is TextField && w.textAlign == TextAlign.center,
+    );
+    await tester.enterText(ageFields.at(0), '40');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(email(), before);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Generate').first);
+    await tester.pumpAndSettle();
+    expect(email(), isNot(before));
   });
 
   testWidgets('focusing selects the text; leaving restores the label', (

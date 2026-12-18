@@ -27,11 +27,13 @@ class _HomePageState extends State<HomePage> {
   GenderChoice _gender = GenderChoice.random;
   RangeValues _ages = const RangeValues(25, 54);
   late Person _person;
+  late CountryProfile _personCountry; // country _person was generated for
 
   // IBAN settings
   CountryProfile _ibanCountry = countries.first;
   Bank? _bank; // null = random bank
   late IbanResult _iban;
+  late CountryProfile _ibanResultCountry; // country _iban was generated for
 
   @override
   void initState() {
@@ -40,16 +42,23 @@ class _HomePageState extends State<HomePage> {
     _iban = _newIban();
   }
 
-  Person _newPerson() => generatePerson(
-    _random,
-    _country,
-    genderChoice: _gender,
-    minAge: _ages.start.round(),
-    maxAge: _ages.end.round(),
-  );
+  // Results are only regenerated on explicit request (Generate buttons or
+  // the shortcut); changing a setting does not touch the shown data.
+  Person _newPerson() {
+    _personCountry = _country;
+    return generatePerson(
+      _random,
+      _country,
+      genderChoice: _gender,
+      minAge: _ages.start.round(),
+      maxAge: _ages.end.round(),
+    );
+  }
 
-  IbanResult _newIban() =>
-      generateIban(_random, _ibanCountry.code, _ibanCountry.iban, _bank);
+  IbanResult _newIban() {
+    _ibanResultCountry = _ibanCountry;
+    return generateIban(_random, _ibanCountry.code, _ibanCountry.iban, _bank);
+  }
 
   void _regeneratePerson() => setState(() => _person = _newPerson());
 
@@ -66,7 +75,6 @@ class _HomePageState extends State<HomePage> {
       }
     }
     _ages = RangeValues(start.toDouble(), end.toDouble());
-    _person = _newPerson();
   });
   void _regenerateIban() => setState(() => _iban = _newIban());
   void _regenerateAll() => setState(() {
@@ -135,7 +143,7 @@ class _HomePageState extends State<HomePage> {
     final age = ageOn(p.birthDate, DateTime.now());
     final birth =
         '${p.birthDate.year}-${pad(p.birthDate.month, 2)}-${pad(p.birthDate.day, 2)}';
-    final ssnLabel = _country.ssnLabel;
+    final ssnLabel = _personCountry.ssnLabel;
 
     final allText = [
       'Name: ${p.fullName}',
@@ -155,7 +163,6 @@ class _HomePageState extends State<HomePage> {
           value: _country,
           onChanged: (c) => setState(() {
             _country = c;
-            _person = _newPerson();
           }),
         ),
         SegmentedButton<GenderChoice>(
@@ -167,7 +174,6 @@ class _HomePageState extends State<HomePage> {
           selected: {_gender},
           onSelectionChanged: (s) => setState(() {
             _gender = s.first;
-            _person = _newPerson();
           }),
         ),
         SizedBox(
@@ -201,7 +207,6 @@ class _HomePageState extends State<HomePage> {
                     '${_ages.end.round()}',
                   ),
                   onChanged: (v) => setState(() => _ages = v),
-                  onChangeEnd: (_) => _regeneratePerson(),
                 ),
               ),
             ],
@@ -231,11 +236,11 @@ class _HomePageState extends State<HomePage> {
           note: p.phone.note,
         ),
         CopyField.generated(label: ssnLabel, generated: p.ssn),
-        if (!_country.ssnUsesBirthDate)
+        if (!_personCountry.ssnUsesBirthDate)
           Padding(
             padding: const EdgeInsets.only(left: 170, top: 2),
             child: Text(
-              '${_country.ssnLabel} does not encode a birth date, so the age range does not affect it.',
+              '${_personCountry.ssnLabel} does not encode a birth date, so the age range does not affect it.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
@@ -259,6 +264,7 @@ class _HomePageState extends State<HomePage> {
 
   Widget _ibanCard(BuildContext context) {
     final spec = _ibanCountry.iban;
+    final resultSpec = _ibanResultCountry.iban;
     final valid = isValidIban(_iban.iban);
     return _Section(
       title: 'IBAN',
@@ -270,7 +276,6 @@ class _HomePageState extends State<HomePage> {
           onChanged: (c) => setState(() {
             _ibanCountry = c;
             _bank = null;
-            _iban = _newIban();
           }),
         ),
         FilterableDropdown<Bank?>(
@@ -286,7 +291,6 @@ class _HomePageState extends State<HomePage> {
           ],
           onSelected: (b) => setState(() {
             _bank = b;
-            _iban = _newIban();
           }),
         ),
         FilledButton.icon(
@@ -319,11 +323,11 @@ class _HomePageState extends State<HomePage> {
             ),
           ],
         ),
-        if (spec.note != null)
+        if (resultSpec.note != null)
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
-              spec.note!,
+              resultSpec.note!,
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
