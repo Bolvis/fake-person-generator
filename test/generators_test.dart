@@ -50,6 +50,16 @@ void main() {
       });
     }
 
+    test('NL ASN Bank uses its own and the merged SNS/RegioBank codes', () {
+      final nl = countries.firstWhere((c) => c.code == 'NL');
+      final asn = nl.iban.banks.firstWhere((b) => b.name == 'ASN Bank');
+      final codes = {
+        for (var i = 0; i < 200; i++)
+          generateIban(r, 'NL', nl.iban, asn).iban.substring(4, 8),
+      };
+      expect(codes, {'ASNB', 'SNSB', 'RBRB'});
+    });
+
     test('ES national control digits match known example', () {
       // ES91 2100 0418 45 0200051332 — rebuild control digits from parts.
       expect(
