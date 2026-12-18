@@ -14,6 +14,7 @@ flutter test --platform chrome test/web_storage_test.dart
 [GitHub Releases](https://github.com/Bolvis/fake-person-generator/releases) contain:
 
 - **Windows:** a `-setup.exe` installer (per user, no admin rights needed) and a `-portable.zip`. Both include the Visual C++ runtime.
+- **Linux:** a `.deb` for Ubuntu 26.04 LTS and an `.rpm` for Fedora 45. Install with `sudo apt install ./<file>.deb` or `sudo dnf install ./<file>.rpm`.
 - **macOS:** a `.dmg`. Open it and drag the app onto Applications. The app is unsigned, so open it the first time with right-click → Open.
 - **Web:** a `-web.zip` built for WebAssembly, with a JavaScript fallback. Serve the unzipped folder over HTTP, for example with `python -m http.server`. Browsers do not load it from `file://`.
 
@@ -23,6 +24,7 @@ To build them:
 powershell -ExecutionPolicy Bypass -File tool/release_windows.ps1  # needs Inno Setup 6
 flutter build web --wasm --release                                  # zip build/web
 tool/release_macos.sh                                               # on a Mac
+tool/release_linux.sh                                               # on Ubuntu 26.04, needs nfpm
 ```
 
 ## Presets and visible fields
