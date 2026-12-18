@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../core/models.dart';
+import 'safety_colors.dart';
 
 Future<void> copyToClipboard(BuildContext context, String label, String text) {
   final messenger = ScaffoldMessenger.of(context);
@@ -135,6 +136,8 @@ class _CopyButtonState extends State<_CopyButton> {
   }
 }
 
+/// A small pill that says how safe a value is; [note] explains why in a
+/// tooltip.
 class SafetyBadge extends StatelessWidget {
   const SafetyBadge({super.key, required this.safety, this.note});
 
@@ -144,20 +147,12 @@ class SafetyBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final (label, icon, color) = switch (safety) {
-      Safety.reserved => (
-        'Reserved',
-        Icons.verified_user_outlined,
-        Colors.green,
-      ),
-      Safety.testRange => ('Test range', Icons.science_outlined, Colors.teal),
-      Safety.formatOnly => (
-        'Format only',
-        Icons.warning_amber_rounded,
-        Colors.orange,
-      ),
+    final (label, icon) = switch (safety) {
+      Safety.reserved => ('Reserved', Icons.verified_user_outlined),
+      Safety.testRange => ('Test range', Icons.science_outlined),
+      Safety.formatOnly => ('Format only', Icons.warning_amber_rounded),
     };
-    final fg = dark ? color.shade200 : color.shade800;
+    final fg = SafetyColors.of(context).forSafety(safety);
     return Tooltip(
       message: note ?? '',
       waitDuration: const Duration(milliseconds: 300),
@@ -165,7 +160,7 @@ class SafetyBadge extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: dark ? 0.18 : 0.12),
+          color: fg.withValues(alpha: dark ? 0.18 : 0.12),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
