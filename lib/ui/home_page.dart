@@ -228,10 +228,10 @@ class _HomePageState extends State<HomePage> {
           copyText: birth,
         ),
         CopyField.generated(label: 'Email', generated: p.email),
-        CopyField.generated(label: 'Phone', generated: p.phone),
         CopyField(
-          label: 'Phone (digits)',
-          value: p.phone.value.replaceAll(' ', ''),
+          label: 'Phone',
+          value: p.phone.value,
+          copyText: p.phone.value.replaceAll(RegExp(r'\s'), ''),
           safety: p.phone.safety,
           note: p.phone.note,
         ),
