@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "dev.local" "\0"
-            VALUE "FileDescription", "fake_person_generator" "\0"
+            VALUE "FileDescription", "Fake Person Generator" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "fake_person_generator" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 dev.local. All rights reserved." "\0"
             VALUE "OriginalFilename", "fake_person_generator.exe" "\0"
-            VALUE "ProductName", "fake_person_generator" "\0"
+            VALUE "ProductName", "Fake Person Generator" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

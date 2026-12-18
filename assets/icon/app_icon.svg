@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4F7CFF"/>
+      <stop offset="1" stop-color="#7B3FE4"/>
+    </linearGradient>
+    <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+  <g clip-path="url(#tile)">
+    <!-- neck -->
+    <rect x="467" y="610" width="90" height="170" rx="30" fill="#E2AC83"/>
+    <!-- trench coat body -->
+    <ellipse cx="512" cy="1010" rx="320" ry="250" fill="#C99A5B"/>
+    <!-- shirt V and tie -->
+    <path d="M432 770 L512 900 L592 770 Z" fill="#F4F1EA"/>
+    <path d="M498 790 L526 790 L536 880 L512 910 L488 880 Z" fill="#B23A48"/>
+    <!-- lapels -->
+    <path d="M420 765 L512 905 L470 940 L380 800 Z" fill="#A87C43"/>
+    <path d="M604 765 L512 905 L554 940 L644 800 Z" fill="#A87C43"/>
+    <!-- ears -->
+    <circle cx="330" cy="485" r="42" fill="#EDB990"/>
+    <circle cx="694" cy="485" r="42" fill="#EDB990"/>
+    <!-- head -->
+    <ellipse cx="512" cy="470" rx="185" ry="210" fill="#F3C9A2"/>
+    <!-- hair -->
+    <path d="M326 455 C310 285 410 238 512 238 C614 238 714 285 698 455 C680 370 610 335 512 342 C414 335 344 370 326 455 Z" fill="#3A2A20"/>
+    <!-- bushy eyebrows -->
+    <path d="M372 392 C400 360 460 358 492 380 L486 402 C455 386 405 390 378 412 Z" fill="#1E1A17"/>
+    <path d="M652 392 C624 360 564 358 532 380 L538 402 C569 386 619 390 646 412 Z" fill="#1E1A17"/>
+    <!-- glasses arms -->
+    <path d="M372 455 L336 470" stroke="#151515" stroke-width="18" stroke-linecap="round"/>
+    <path d="M652 455 L688 470" stroke="#151515" stroke-width="18" stroke-linecap="round"/>
+    <!-- lenses -->
+    <circle cx="436" cy="462" r="64" fill="#DDEBFF" fill-opacity="0.85" stroke="#151515" stroke-width="22"/>
+    <circle cx="588" cy="462" r="64" fill="#DDEBFF" fill-opacity="0.85" stroke="#151515" stroke-width="22"/>
+    <!-- eyes -->
+    <circle cx="444" cy="468" r="15" fill="#151515"/>
+    <circle cx="596" cy="468" r="15" fill="#151515"/>
+    <!-- lens shine -->
+    <path d="M400 440 C405 425 418 415 432 412" stroke="#FFFFFF" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M552 440 C557 425 570 415 584 412" stroke="#FFFFFF" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <!-- bridge -->
+    <path d="M498 455 Q512 440 526 455" stroke="#151515" stroke-width="18" fill="none" stroke-linecap="round"/>
+    <!-- big fake nose -->
+    <ellipse cx="512" cy="530" rx="44" ry="56" fill="#F0A688"/>
+    <ellipse cx="497" cy="512" rx="12" ry="16" fill="#FFFFFF" fill-opacity="0.55"/>
+    <!-- mustache -->
+    <path d="M512 572 C470 548 418 552 392 584 C376 604 352 610 330 598 C344 646 418 650 462 620 C486 604 500 604 512 614 C524 604 538 604 562 620 C606 650 680 646 694 598 C672 610 648 604 632 584 C606 552 554 548 512 572 Z" fill="#1E1A17"/>
+    <!-- mouth -->
+    <path d="M478 650 Q512 668 546 650" stroke="#9A4F3C" stroke-width="10" fill="none" stroke-linecap="round"/>
+  </g>
+</svg>
