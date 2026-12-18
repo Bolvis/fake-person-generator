@@ -4,6 +4,8 @@ import '../core/models.dart';
 import '../core/random_utils.dart';
 import 'countries.dart';
 
+/// One generated identity. Email, phone and ID number carry their safety
+/// badge, because how safe they are depends on the country.
 class Person {
   const Person({
     required this.firstName,
@@ -26,15 +28,6 @@ class Person {
   String get fullName => '$firstName $lastName';
 }
 
-int ageOn(DateTime birth, DateTime today) {
-  var age = today.year - birth.year;
-  if (today.month < birth.month ||
-      (today.month == birth.month && today.day < birth.day)) {
-    age--;
-  }
-  return age;
-}
-
 /// Uniformly random birth date for someone aged [minAge]..[maxAge] on [today].
 DateTime randomBirthDate(Random r, int minAge, int maxAge, DateTime today) {
   final latest = DateTime.utc(today.year - minAge, today.month, today.day);
@@ -48,6 +41,8 @@ DateTime randomBirthDate(Random r, int minAge, int maxAge, DateTime today) {
   return DateTime(d.year, d.month, d.day);
 }
 
+/// An email address on a domain reserved by RFC 2606, so it can never reach
+/// a real inbox.
 GeneratedValue safeEmail(Random r, String first, String last) {
   final f = asciiSlug(first);
   final l = asciiSlug(last);
@@ -68,6 +63,8 @@ GeneratedValue safeEmail(Random r, String first, String last) {
   );
 }
 
+/// Generates a person from [c]'s name lists and ID rules. [today] can be
+/// fixed so that tests are repeatable.
 Person generatePerson(
   Random r,
   CountryProfile c, {

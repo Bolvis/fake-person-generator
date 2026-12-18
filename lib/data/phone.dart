@@ -3,6 +3,8 @@ import 'dart:math';
 import '../core/models.dart';
 import '../core/random_utils.dart';
 
+/// Builds a mobile number in international format, grouped for reading.
+/// Reserved fiction ranges are used where the country has one.
 typedef PhoneGenerator = GeneratedValue Function(Random r);
 
 const _formatOnlyNote =

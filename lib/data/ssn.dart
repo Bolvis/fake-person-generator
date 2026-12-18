@@ -1,9 +1,12 @@
 import 'dart:math';
 
 import '../core/checksums.dart';
+import '../core/dates.dart';
 import '../core/models.dart';
 import '../core/random_utils.dart';
 
+/// Builds a national ID number. Most formats encode the birth date and
+/// gender; Germany's also encodes the first letter of [lastName].
 typedef SsnGenerator = GeneratedValue Function(
   Random r,
   DateTime birth,
@@ -18,15 +21,6 @@ const _formatOnlyNote =
 String _dd(DateTime b) => pad(b.day, 2);
 String _mm(DateTime b) => pad(b.month, 2);
 String _yy(DateTime b) => pad(b.year % 100, 2);
-
-int _ageOn(DateTime birth, DateTime today) {
-  var age = today.year - birth.year;
-  if (today.month < birth.month ||
-      (today.month == birth.month && today.day < birth.day)) {
-    age--;
-  }
-  return age;
-}
 
 /// Finland – henkilötunnus (HETU): DDMMYYCNNNX.
 GeneratedValue finnishHetu(Random r, DateTime b, Gender g, String _) {
@@ -43,8 +37,8 @@ GeneratedValue finnishHetu(Random r, DateTime b, Gender g, String _) {
   return GeneratedValue(
     '$date$sign${pad(n, 3)}${chars[idx]}',
     Safety.testRange,
-    'Individual number 900–999 is never assigned as a permanent identity code '
-        'by DVV and is the conventional range for test data.',
+    'Individual number 900–999 is never assigned as a permanent identity '
+        'code by DVV and is the conventional range for test data.',
   );
 }
 
@@ -57,9 +51,10 @@ GeneratedValue swedishPersonnummer(Random r, DateTime b, Gender g, String _) {
     max: 999,
   );
   final payload = '${_yy(b)}${_mm(b)}${_dd(b)}${pad(n, 3)}';
-  final sep = _ageOn(b, DateTime.now()) >= 100 ? '+' : '-';
+  final sep = ageOn(b, DateTime.now()) >= 100 ? '+' : '-';
+  final check = luhnCheckDigit(payload);
   return GeneratedValue(
-    '${payload.substring(0, 6)}$sep${payload.substring(6)}${luhnCheckDigit(payload)}',
+    '${payload.substring(0, 6)}$sep${payload.substring(6)}$check',
     Safety.formatOnly,
     _formatOnlyNote,
   );
@@ -72,7 +67,8 @@ int? _mod11(String digits, List<int> weights) {
   return c;
 }
 
-/// Norway – synthetic fødselsnummer (Skatteetaten "Tenor" convention: month + 80).
+/// Norway – synthetic fødselsnummer (Skatteetaten "Tenor" convention:
+/// month + 80).
 GeneratedValue norwegianSyntheticFnr(Random r, DateTime b, Gender g, String _) {
   while (true) {
     final (lo, hi) = b.year >= 2000
@@ -94,8 +90,8 @@ GeneratedValue norwegianSyntheticFnr(Random r, DateTime b, Gender g, String _) {
     return GeneratedValue(
       '$base$k1$k2',
       Safety.testRange,
-      'Synthetic test number: 80 is added to the month, as in the Norwegian Tax '
-          'Administration\'s test data. Never issued to a real person.',
+      'Synthetic test number: 80 is added to the month, as in the Norwegian '
+          'Tax Administration\'s test data. Never issued to a real person.',
     );
   }
 }
@@ -271,9 +267,11 @@ GeneratedValue ukNino(Random r, DateTime b, Gender g, String _) {
         '${second[r.nextInt(second.length)]}';
     if (banned.contains(prefix)) continue;
     final d = r.digits(6);
+    final digits =
+        '${d.substring(0, 2)} ${d.substring(2, 4)} ${d.substring(4)}';
     final suffix = 'ABCD'[r.nextInt(4)];
     return GeneratedValue(
-      '$prefix ${d.substring(0, 2)} ${d.substring(2, 4)} ${d.substring(4)} $suffix',
+      '$prefix $digits $suffix',
       Safety.formatOnly,
       _formatOnlyNote,
     );

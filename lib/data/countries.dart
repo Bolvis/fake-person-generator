@@ -3,6 +3,10 @@ import 'iban.dart';
 import 'phone.dart';
 import 'ssn.dart';
 
+/// Everything country-specific: names, ID number, phone and IBAN rules.
+///
+/// To add a country, add a profile to [countries] and its generators in
+/// `ssn.dart`, `phone.dart` and `iban.dart`.
 class CountryProfile {
   const CountryProfile({
     required this.code,
@@ -34,6 +38,9 @@ class CountryProfile {
 
   /// Spanish-style "first surname second surname".
   final bool doubleSurname;
+
+  /// Adjusts a surname to the gender, for languages such as Polish where a
+  /// woman's surname has a different ending.
   final String Function(String surname, Gender gender)? feminineSurname;
 }
 

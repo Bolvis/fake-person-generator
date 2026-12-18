@@ -16,6 +16,8 @@ enum Safety {
   formatOnly,
 }
 
+/// A generated value that carries its [safety], so the UI can never show
+/// one without its badge.
 class GeneratedValue {
   const GeneratedValue(this.value, this.safety, this.note);
 

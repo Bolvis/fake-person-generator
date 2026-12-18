@@ -1,11 +1,13 @@
 import 'dart:math';
 
+/// Shorthands that keep the generators readable.
 extension RandomX on Random {
   T pick<T>(List<T> items) => items[nextInt(items.length)];
 
   /// Random int in [min, max], both inclusive.
   int between(int min, int max) => min + nextInt(max - min + 1);
 
+  /// [count] random digits; leading zeros are kept.
   String digits(int count) =>
       List.generate(count, (_) => nextInt(10).toString()).join();
 
@@ -14,6 +16,7 @@ extension RandomX on Random {
       template.split('').map((c) => c == 'x' ? '${nextInt(10)}' : c).join();
 }
 
+/// [value] with leading zeros up to [width] digits.
 String pad(int value, int width) => value.toString().padLeft(width, '0');
 
 /// Returns [n] nudged by one (within [min, max]) so that its parity is odd
@@ -62,13 +65,15 @@ const _translit = {
   'æ': 'ae',
 };
 
+final _asciiAlnum = RegExp(r'^[a-z0-9]+$');
+
 /// Lowercase ASCII-only version of [input] (diacritics transliterated,
 /// everything else that is not a-z/0-9 removed).
 String asciiSlug(String input) {
   final buf = StringBuffer();
   for (final ch in input.toLowerCase().split('')) {
     final t = _translit[ch] ?? ch;
-    if (RegExp(r'^[a-z0-9]+$').hasMatch(t)) buf.write(t);
+    if (_asciiAlnum.hasMatch(t)) buf.write(t);
   }
   return buf.toString();
 }

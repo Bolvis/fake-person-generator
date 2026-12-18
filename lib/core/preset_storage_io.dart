@@ -7,8 +7,9 @@ import 'presets.dart';
 PresetStore createPlatformPresetStore() => FilePresetStore();
 
 /// Keeps the presets in `presets.json` in the app's Application Support
-/// folder (on macOS:
-/// `~/Library/Containers/<bundle id>/Data/Library/Application Support/<bundle id>/presets.json`).
+/// folder. On macOS that is inside the app's sandbox container:
+/// `~/Library/Containers/<bundle id>/Data/Library/Application Support/`
+/// `<bundle id>/presets.json`.
 class FilePresetStore implements PresetStore {
   FilePresetStore([Future<File> Function()? locate])
     : _locate = locate ?? _defaultLocation;

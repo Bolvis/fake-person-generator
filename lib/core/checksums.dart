@@ -1,5 +1,7 @@
 import 'random_utils.dart';
 
+/// Sum of each digit times its weight, the core of most national check
+/// digit schemes.
 int weightedSum(String digits, List<int> weights) {
   assert(digits.length == weights.length);
   var sum = 0;
@@ -39,15 +41,18 @@ int mod97(String alnum) {
   return rem;
 }
 
+/// The two IBAN check digits that make the whole IBAN pass [isValidIban].
 String ibanCheckDigits(String countryCode, String bban) =>
     pad(98 - mod97('$bban${countryCode}00'), 2);
 
+/// Whether [iban] passes the MOD-97 check. Spaces are ignored.
 bool isValidIban(String iban) {
   final s = iban.replaceAll(' ', '').toUpperCase();
   if (s.length < 5) return false;
   return mod97(s.substring(4) + s.substring(0, 4)) == 1;
 }
 
+/// [iban] in groups of four characters, the usual printed form.
 String groupIban(String iban) {
   final s = iban.replaceAll(' ', '');
   final parts = <String>[];
