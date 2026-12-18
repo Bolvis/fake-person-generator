@@ -53,7 +53,12 @@ void main() {
   testWidgets('app renders person and IBAN sections', (tester) async {
     await _pumpApp(tester);
     expect(find.text('Person'), findsOneWidget);
-    expect(find.text('IBAN (compact)'), findsOneWidget);
+    final iban = tester
+        .widgetList<CopyField>(find.byType(CopyField))
+        .firstWhere((f) => f.label == 'IBAN');
+    expect(iban.value, contains(' '));
+    expect(iban.copyText, isNot(contains(' ')));
+    expect(find.text('IBAN (compact)'), findsNothing);
     expect(find.textContaining('@example.'), findsOneWidget);
   });
 

@@ -463,8 +463,11 @@ class _HomePageState extends State<HomePage> {
         ),
       ],
       children: [
-        CopyField(label: 'IBAN', value: groupIban(_iban.iban)),
-        CopyField(label: 'IBAN (compact)', value: _iban.iban),
+        CopyField(
+          label: 'IBAN',
+          value: groupIban(_iban.iban),
+          copyText: _iban.iban,
+        ),
         CopyField(label: 'Bank', value: _iban.bankName ?? '—'),
         const SizedBox(height: 8),
         Row(
