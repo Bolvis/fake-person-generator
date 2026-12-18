@@ -18,6 +18,7 @@ class CountryProfile {
     required this.ssn,
     required this.phone,
     required this.iban,
+    this.ssnName,
     this.ssnUsesBirthDate = true,
     this.doubleSurname = false,
     this.feminineSurname,
@@ -25,7 +26,13 @@ class CountryProfile {
 
   final String code;
   final String name;
+
+  /// A short name for the ID number, so it fits the narrow label column.
   final String ssnLabel;
+
+  /// The full name of the ID number, shown as a tooltip when [ssnLabel] is
+  /// an abbreviation.
+  final String? ssnName;
   final List<String> maleFirstNames;
   final List<String> femaleFirstNames;
   final List<String> lastNames;
@@ -56,7 +63,8 @@ const countries = <CountryProfile>[
   CountryProfile(
     code: 'FI',
     name: 'Finland',
-    ssnLabel: 'Henkilötunnus (HETU)',
+    ssnLabel: 'HETU',
+    ssnName: 'Henkilötunnus (HETU)',
     maleFirstNames: [
       'Mikko',
       'Juha',
@@ -232,7 +240,8 @@ const countries = <CountryProfile>[
   CountryProfile(
     code: 'NO',
     name: 'Norway',
-    ssnLabel: 'Fødselsnummer (synthetic)',
+    ssnLabel: 'Fødselsnummer',
+    ssnName: 'Fødselsnummer (synthetic)',
     maleFirstNames: [
       'Jan',
       'Per',
@@ -477,7 +486,8 @@ const countries = <CountryProfile>[
   CountryProfile(
     code: 'DE',
     name: 'Germany',
-    ssnLabel: 'Sozialversicherungsnummer',
+    ssnLabel: 'SV-Nummer',
+    ssnName: 'Sozialversicherungsnummer',
     maleFirstNames: [
       'Thomas',
       'Michael',
@@ -647,7 +657,8 @@ const countries = <CountryProfile>[
   CountryProfile(
     code: 'FR',
     name: 'France',
-    ssnLabel: 'NIR (sécurité sociale)',
+    ssnLabel: 'NIR',
+    ssnName: 'NIR (numéro de sécurité sociale)',
     maleFirstNames: [
       'Jean',
       'Pierre',
@@ -822,7 +833,8 @@ const countries = <CountryProfile>[
   CountryProfile(
     code: 'GB',
     name: 'United Kingdom',
-    ssnLabel: 'National Insurance number',
+    ssnLabel: 'NI number',
+    ssnName: 'National Insurance number',
     ssnUsesBirthDate: false,
     maleFirstNames: [
       'Oliver',

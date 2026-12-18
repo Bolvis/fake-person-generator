@@ -486,6 +486,7 @@ class _PersonSection extends StatelessWidget {
         if (visible(OutputField.nationalId))
           CopyField(
             label: ssnLabel,
+            labelTooltip: personCountry.ssnName,
             value: p.ssn.value,
             safety: p.ssn.safety,
             note: ssnNote,

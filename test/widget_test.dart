@@ -426,6 +426,13 @@ void main() {
     expect(find.text('Test range'), findsOneWidget);
   });
 
+  testWidgets('a short ID label shows its full name on hover', (tester) async {
+    await _pumpApp(tester);
+    // FI is the default country: "HETU" stands for "Henkilötunnus".
+    expect(find.text('HETU'), findsOneWidget);
+    expect(find.byTooltip('Henkilötunnus (HETU)'), findsOneWidget);
+  });
+
   test('file store writes JSON and reads it back', () async {
     final dir = await Directory.systemTemp.createTemp('presets_test');
     addTearDown(() => dir.delete(recursive: true));

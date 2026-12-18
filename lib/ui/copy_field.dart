@@ -33,6 +33,7 @@ class CopyField extends StatelessWidget {
     super.key,
     required this.label,
     required this.value,
+    this.labelTooltip,
     this.safety,
     this.note,
     this.copyText,
@@ -45,9 +46,13 @@ class CopyField extends StatelessWidget {
   }) : value = generated.value,
        safety = generated.safety,
        note = generated.note,
+       labelTooltip = null,
        copyText = null;
 
   final String label;
+
+  /// The full name behind an abbreviated [label], shown on hover.
+  final String? labelTooltip;
   final String value;
   final Safety? safety;
 
@@ -60,16 +65,23 @@ class CopyField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final labelText = Text(
+      label,
+      style: theme.textTheme.labelLarge?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
+    );
     return Row(
       children: [
         SizedBox(
           width: 170,
-          child: Text(
-            label,
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+          child: switch (labelTooltip) {
+            final tooltip? => Tooltip(
+              message: tooltip,
+              child: Align(alignment: Alignment.centerLeft, child: labelText),
             ),
-          ),
+            null => labelText,
+          },
         ),
         Expanded(
           child: SelectableText(
