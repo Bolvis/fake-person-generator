@@ -6,6 +6,7 @@ import 'package:fake_person_generator/core/models.dart';
 import 'package:fake_person_generator/data/countries.dart';
 import 'package:fake_person_generator/data/iban.dart';
 import 'package:fake_person_generator/data/person.dart';
+import 'package:fake_person_generator/data/phone.dart';
 import 'package:fake_person_generator/data/ssn.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -147,6 +148,97 @@ void main() {
       expect(v, matches(RegExp(r'^850307-\d{4}$')));
       final digits = v.replaceAll('-', '');
       expect(luhnCheckDigit(digits.substring(0, 9)), int.parse(digits[9]));
+    });
+  });
+
+  group('SSN generation (DE, GB)', () {
+    final birth = DateTime(1985, 3, 7);
+
+    test('DE RVNR encodes date, surname letter, gender and check digit', () {
+      for (var i = 0; i < 100; i++) {
+        final g = i.isEven ? Gender.male : Gender.female;
+        final v = germanRvnr(r, birth, g, 'Müller').value;
+        expect(v, matches(RegExp(r'^\d\d 070385 M \d{3}$')), reason: v);
+        final serial = int.parse(v.substring(12, 14));
+        expect(serial < 50, g == Gender.male, reason: v);
+        // The letter counts as its alphabet position (M = 13).
+        final digits =
+            '${v.substring(0, 2)}${v.substring(3, 9)}13'
+            '${v.substring(12, 14)}';
+        const w = [2, 1, 2, 5, 7, 1, 2, 1, 2, 1, 2, 1];
+        var sum = 0;
+        for (var j = 0; j < 12; j++) {
+          final p = int.parse(digits[j]) * w[j];
+          sum += p ~/ 10 + p % 10;
+        }
+        expect(int.parse(v[14]), sum % 10, reason: v);
+      }
+    });
+
+    test('GB NINO has valid prefix letters and suffix', () {
+      final format = RegExp(
+        r'^[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z] \d\d \d\d \d\d [A-D]$',
+      );
+      const banned = {'BG', 'GB', 'KN', 'NK', 'NT', 'TN', 'ZZ'};
+      for (var i = 0; i < 300; i++) {
+        final v = ukNino(r, birth, Gender.male, '').value;
+        expect(v, matches(format));
+        expect(banned, isNot(contains(v.substring(0, 2))));
+      }
+    });
+  });
+
+  group('phone generation', () {
+    test('every country uses its calling code and a badge', () {
+      const codes = {
+        'FI': '+358 ',
+        'SE': '+46 ',
+        'NO': '+47 ',
+        'EE': '+372 ',
+        'PL': '+48 ',
+        'DE': '+49 ',
+        'NL': '+31 ',
+        'FR': '+33 ',
+        'ES': '+34 ',
+        'GB': '+44 ',
+      };
+      expect(countries.map((c) => c.code).toSet(), codes.keys.toSet());
+      for (final c in countries) {
+        for (var i = 0; i < 50; i++) {
+          final v = c.phone(r);
+          expect(v.value, startsWith(codes[c.code]!), reason: v.value);
+          expect(v.value, matches(RegExp(r'^\+[\d ]+$')), reason: v.value);
+          expect(v.note, isNotEmpty);
+        }
+      }
+    });
+
+    test('SE, FR and GB use the ranges reserved for fiction', () {
+      for (var i = 0; i < 200; i++) {
+        final se = swedishPhone(r);
+        expect(se.safety, Safety.reserved);
+        final n = int.parse(se.value.substring(se.value.length - 2));
+        expect(se.value, startsWith('+46 70 174 06 '));
+        expect(n, inInclusiveRange(5, 99));
+
+        final fr = frenchPhone(r);
+        expect(fr.safety, Safety.reserved);
+        expect(fr.value, matches(RegExp(r'^\+33 6 39 98 \d\d \d\d$')));
+
+        final gb = ukPhone(r);
+        expect(gb.safety, Safety.reserved);
+        expect(gb.value, matches(RegExp(r'^\+44 7700 900\d{3}$')));
+      }
+    });
+  });
+
+  group('IBAN safety', () {
+    test('every IBAN is format-only and adds the country note', () {
+      final no = countries.firstWhere((c) => c.code == 'NO');
+      final res = generateIban(r, no.code, no.iban, null);
+      expect(res.safety, Safety.formatOnly);
+      expect(res.note, contains('MOD-97'));
+      expect(res.note, contains(no.iban.note));
     });
   });
 
