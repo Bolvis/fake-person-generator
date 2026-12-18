@@ -80,6 +80,13 @@ RangeValues _ages(WidgetTester tester) =>
 Finder _menuItem(String text) =>
     find.widgetWithText(MenuItemButton, text).hitTestable();
 
+GenderChoice _gender(WidgetTester tester) => tester
+    .widget<SegmentedButton<GenderChoice>>(
+      find.byType(SegmentedButton<GenderChoice>),
+    )
+    .selected
+    .single;
+
 void main() {
   testWidgets('app renders person and IBAN sections', (tester) async {
     await _pumpApp(tester);
@@ -129,7 +136,7 @@ void main() {
         .value;
     final before = email();
 
-    await tester.tap(find.text('Female'));
+    await tester.tap(find.byTooltip('Female'));
     await tester.pumpAndSettle();
     final ageFields = find.byWidgetPredicate(
       (w) => w is TextField && w.textAlign == TextAlign.center,
@@ -142,6 +149,21 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Generate').first);
     await tester.pumpAndSettle();
     expect(email(), isNot(before));
+  });
+
+  testWidgets('gender icons select by tooltip', (tester) async {
+    await _pumpApp(tester);
+    expect(_gender(tester), GenderChoice.random);
+
+    for (final (tooltip, choice) in [
+      ('Male', GenderChoice.male),
+      ('Female', GenderChoice.female),
+      ('Random gender', GenderChoice.random),
+    ]) {
+      await tester.tap(find.byTooltip(tooltip));
+      await tester.pumpAndSettle();
+      expect(_gender(tester), choice);
+    }
   });
 
   testWidgets('focusing selects the text; leaving restores the label', (
@@ -233,7 +255,7 @@ void main() {
       );
 
       // Changing a setting deselects the chip.
-      await tester.tap(find.text('Male'));
+      await tester.tap(find.byTooltip('Male'));
       await tester.pumpAndSettle();
       expect(
         tester

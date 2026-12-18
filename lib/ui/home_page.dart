@@ -463,15 +463,7 @@ class _PersonSection extends StatelessWidget {
       icon: Icons.person_outline,
       controls: [
         _CountryDropdown(value: country, onChanged: onCountryChanged),
-        SegmentedButton<GenderChoice>(
-          segments: const [
-            ButtonSegment(value: GenderChoice.random, label: Text('Random')),
-            ButtonSegment(value: GenderChoice.male, label: Text('Male')),
-            ButtonSegment(value: GenderChoice.female, label: Text('Female')),
-          ],
-          selected: {gender},
-          onSelectionChanged: (s) => onGenderChanged(s.first),
-        ),
+        _GenderSelector(value: gender, onChanged: onGenderChanged),
         _AgeRange(ages: ages, onChanged: onAgesChanged, onBound: onAgeBound),
         FilledButton.icon(
           onPressed: onGenerate,
@@ -625,6 +617,46 @@ class _FieldsMenu extends StatelessWidget {
             controller.isOpen ? controller.close() : controller.open(),
         icon: const Icon(Icons.tune),
       ),
+    );
+  }
+}
+
+/// Icon-only segments keep the toolbar narrow while still showing every
+/// choice at a glance; tooltips carry the labels.
+class _GenderSelector extends StatelessWidget {
+  const _GenderSelector({required this.value, required this.onChanged});
+
+  final GenderChoice value;
+  final ValueChanged<GenderChoice> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SegmentedButton<GenderChoice>(
+      // The check mark would widen the selected segment.
+      showSelectedIcon: false,
+      style: const ButtonStyle(
+        visualDensity: VisualDensity.compact,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      segments: const [
+        ButtonSegment(
+          value: GenderChoice.random,
+          icon: Icon(Icons.shuffle),
+          tooltip: 'Random gender',
+        ),
+        ButtonSegment(
+          value: GenderChoice.male,
+          icon: Icon(Icons.male),
+          tooltip: 'Male',
+        ),
+        ButtonSegment(
+          value: GenderChoice.female,
+          icon: Icon(Icons.female),
+          tooltip: 'Female',
+        ),
+      ],
+      selected: {value},
+      onSelectionChanged: (s) => onChanged(s.first),
     );
   }
 }
