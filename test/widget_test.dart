@@ -17,7 +17,10 @@ class _MemoryStore implements PresetStore {
   String? text;
 
   @override
-  Future<List<Preset>> load() async => text == null ? [] : decodePresets(text!);
+  Future<List<Preset>> load() async => switch (text) {
+    final t? => decodePresets(t),
+    null => [],
+  };
 
   @override
   Future<void> save(List<Preset> presets) async =>
@@ -26,10 +29,14 @@ class _MemoryStore implements PresetStore {
 
 late _MemoryStore _store;
 
-Future<void> _pumpApp(WidgetTester tester, {List<Preset>? presets}) async {
+Future<void> _pumpApp(
+  WidgetTester tester, {
+  List<Preset>? presets,
+  Size size = const Size(1400, 1000),
+}) async {
   _store = _MemoryStore(presets == null ? null : encodePresets(presets));
   PresetStore.instance = _store;
-  tester.view.physicalSize = const Size(1400, 1000);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(const FakePersonApp());
@@ -221,7 +228,7 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Save current settings as preset'));
+      await tester.tap(find.text('Save preset'));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.descendant(
@@ -270,11 +277,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Could not load presets'), findsOneWidget);
 
-    await tester.tap(find.text('Save current settings as preset'));
+    await tester.tap(find.text('Save preset'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pumpAndSettle();
     expect(_store.text, 'not json');
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('fits a 1024×768 window without scrolling ($brightness)', (
+      tester,
+    ) async {
+      tester.platformDispatcher.platformBrightnessTestValue = brightness;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      await _pumpApp(tester, size: const Size(1024, 768));
+      final scroll = tester.state<ScrollableState>(
+        find.byType(Scrollable).first,
+      );
+      expect(scroll.position.maxScrollExtent, 0);
+    });
+  }
+
+  testWidgets('IBAN and ID number show their safety badges', (tester) async {
+    await _pumpApp(tester);
+    final iban = tester
+        .widgetList<CopyField>(find.byType(CopyField))
+        .firstWhere((f) => f.label == 'IBAN');
+    expect(iban.safety, Safety.formatOnly);
+    expect(iban.note, contains('MOD-97'));
+    // FI HETU (the default country) is from the test range.
+    expect(find.text('Test range'), findsOneWidget);
   });
 
   test('file store writes JSON and reads it back', () async {

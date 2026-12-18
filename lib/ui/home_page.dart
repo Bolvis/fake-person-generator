@@ -1,7 +1,8 @@
-import 'dart:math';
+import 'dart:developer';
+import 'dart:math' show Random;
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/checksums.dart';
 import '../core/dates.dart';
@@ -15,6 +16,8 @@ import 'copy_field.dart';
 import 'filterable_dropdown.dart';
 import 'preset_bar.dart';
 
+/// The app's only screen: presets on top, then the person and IBAN
+/// sections. They sit side by side when the window is wide enough.
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -36,36 +39,39 @@ class _HomePageState extends State<HomePage> {
   CountryProfile _ibanCountry = countries.first;
   Bank? _bank; // null = random bank
   late IbanResult _iban;
-  late CountryProfile _ibanResultCountry; // country _iban was generated for
 
   List<Preset> _presets = [];
+
+  /// Set when the presets file exists but could not be read; saving is then
+  /// refused so the unreadable file is not overwritten with an empty list.
+  bool _presetsLoadFailed = false;
 
   @override
   void initState() {
     super.initState();
     _person = _newPerson();
     _iban = _newIban();
-    PresetStore.instance.load().then(
-      (p) {
-        if (mounted) setState(() => _presets = p);
-      },
-      onError: (Object e) {
-        _presetsLoadFailed = true;
-        _showError('Could not load presets: $e');
-      },
-    );
+    _loadPresets();
   }
 
-  /// Set when the presets file exists but could not be read; saving is then
-  /// refused so the unreadable file is not overwritten with an empty list.
-  bool _presetsLoadFailed = false;
+  Future<void> _loadPresets() async {
+    try {
+      final presets = await PresetStore.instance.load();
+      if (mounted) setState(() => _presets = presets);
+    } catch (e, s) {
+      log('Could not load presets', error: e, stackTrace: s);
+      _presetsLoadFailed = true;
+      _showError('Could not load presets: $e');
+    }
+  }
 
   void _showError(String message) {
     if (!mounted) return;
+    final colors = Theme.of(context).colorScheme;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message),
-        backgroundColor: Theme.of(context).colorScheme.error,
+        content: Text(message, style: TextStyle(color: colors.onError)),
+        backgroundColor: colors.error,
         duration: const Duration(seconds: 8),
       ),
     );
@@ -91,16 +97,20 @@ class _HomePageState extends State<HomePage> {
     return i < 0 ? null : i;
   }
 
-  String _describePreset(Preset p) {
-    String country(String code) =>
-        countries.where((c) => c.code == code).firstOrNull?.name ?? code;
+  static CountryProfile? _countryByCode(String code) =>
+      countries.where((c) => c.code == code).firstOrNull;
+
+  static String _describePreset(Preset p) {
+    String country(String code) => _countryByCode(code)?.name ?? code;
     final gender = switch (p.gender) {
       GenderChoice.random => 'any gender',
       GenderChoice.male => 'male',
       GenderChoice.female => 'female',
     };
-    return '${country(p.personCountry)}, $gender, age ${p.minAge}–${p.maxAge} · '
-        'IBAN: ${country(p.ibanCountry)}, ${p.bank ?? 'random bank'}';
+    final person =
+        '${country(p.personCountry)}, $gender, age ${p.minAge}–${p.maxAge}';
+    final iban = '${country(p.ibanCountry)}, ${p.bank ?? 'random bank'}';
+    return '$person · IBAN: $iban';
   }
 
   /// Applies a preset's settings and generates fresh data for them: picking
@@ -108,15 +118,13 @@ class _HomePageState extends State<HomePage> {
   void _applyPreset(int index) {
     if (index >= _presets.length) return;
     final p = _presets[index];
-    CountryProfile? byCode(String code) =>
-        countries.where((c) => c.code == code).firstOrNull;
     setState(() {
-      _country = byCode(p.personCountry) ?? _country;
+      _country = _countryByCode(p.personCountry) ?? _country;
       _gender = p.gender;
       final min = p.minAge.clamp(0, 100);
       final max = p.maxAge.clamp(min, 100);
       _ages = RangeValues(min.toDouble(), max.toDouble());
-      _ibanCountry = byCode(p.ibanCountry) ?? _ibanCountry;
+      _ibanCountry = _countryByCode(p.ibanCountry) ?? _ibanCountry;
       _bank = _ibanCountry.iban.banks
           .where((b) => b.name == p.bank)
           .firstOrNull;
@@ -125,7 +133,7 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
-  void _setPresets(List<Preset> presets) {
+  Future<void> _setPresets(List<Preset> presets) async {
     setState(() => _presets = presets);
     if (_presetsLoadFailed) {
       _showError(
@@ -134,9 +142,12 @@ class _HomePageState extends State<HomePage> {
       );
       return;
     }
-    PresetStore.instance
-        .save(presets)
-        .catchError((Object e) => _showError('Could not save presets: $e'));
+    try {
+      await PresetStore.instance.save(presets);
+    } catch (e, s) {
+      log('Could not save presets', error: e, stackTrace: s);
+      _showError('Could not save presets: $e');
+    }
   }
 
   Future<void> _saveNewPreset() async {
@@ -149,7 +160,7 @@ class _HomePageState extends State<HomePage> {
     if (name == null) return;
     final preset = _currentSettings(name);
     final existing = _presets.indexWhere((p) => p.name == name);
-    _setPresets([
+    await _setPresets([
       for (var i = 0; i < _presets.length; i++)
         i == existing ? preset : _presets[i],
       if (existing < 0) preset,
@@ -160,7 +171,7 @@ class _HomePageState extends State<HomePage> {
     final p = _presets[index];
     switch (action) {
       case PresetAction.update:
-        _setPresets([..._presets]..[index] = _currentSettings(p.name));
+        await _setPresets([..._presets]..[index] = _currentSettings(p.name));
       case PresetAction.rename:
         final name = await askPresetName(
           context,
@@ -169,9 +180,9 @@ class _HomePageState extends State<HomePage> {
           confirmLabel: 'Rename',
         );
         if (name == null || !mounted) return;
-        _setPresets([..._presets]..[index] = p.copyWith(name: name));
+        await _setPresets([..._presets]..[index] = p.copyWith(name: name));
       case PresetAction.delete:
-        _setPresets([..._presets]..removeAt(index));
+        await _setPresets([..._presets]..removeAt(index));
         if (!mounted) return;
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
@@ -187,6 +198,10 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // Generation
+  // ---------------------------------------------------------------------------
+
   // Results are only regenerated on explicit request (Generate buttons or
   // the shortcut); changing a setting does not touch the shown data.
   Person _newPerson() {
@@ -200,12 +215,17 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  IbanResult _newIban() {
-    _ibanResultCountry = _ibanCountry;
-    return generateIban(_random, _ibanCountry.code, _ibanCountry.iban, _bank);
-  }
+  IbanResult _newIban() =>
+      generateIban(_random, _ibanCountry.code, _ibanCountry.iban, _bank);
 
   void _regeneratePerson() => setState(() => _person = _newPerson());
+
+  void _regenerateIban() => setState(() => _iban = _newIban());
+
+  void _regenerateAll() => setState(() {
+    _person = _newPerson();
+    _iban = _newIban();
+  });
 
   /// Applies a typed age bound, keeping the range valid (the other bound
   /// moves along when the typed one crosses it).
@@ -221,14 +241,32 @@ class _HomePageState extends State<HomePage> {
     }
     _ages = RangeValues(start.toDouble(), end.toDouble());
   });
-  void _regenerateIban() => setState(() => _iban = _newIban());
-  void _regenerateAll() => setState(() {
-    _person = _newPerson();
-    _iban = _newIban();
-  });
 
   @override
   Widget build(BuildContext context) {
+    final person = _PersonSection(
+      person: _person,
+      personCountry: _personCountry,
+      country: _country,
+      gender: _gender,
+      ages: _ages,
+      onCountryChanged: (c) => setState(() => _country = c),
+      onGenderChanged: (g) => setState(() => _gender = g),
+      onAgesChanged: (v) => setState(() => _ages = v),
+      onAgeBound: _setAgeBound,
+      onGenerate: _regeneratePerson,
+    );
+    final iban = _IbanSection(
+      iban: _iban,
+      country: _ibanCountry,
+      bank: _bank,
+      onCountryChanged: (c) => setState(() {
+        _ibanCountry = c;
+        _bank = null;
+      }),
+      onBankChanged: (b) => setState(() => _bank = b),
+      onGenerate: _regenerateIban,
+    );
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.keyG, meta: true):
@@ -243,73 +281,124 @@ class _HomePageState extends State<HomePage> {
       child: Focus(
         autofocus: true,
         child: Scaffold(
-          appBar: AppBar(
-            title: const Text('Fake Person Generator'),
-            actions: [
-              Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: FilledButton.tonalIcon(
-                  onPressed: _regenerateAll,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Regenerate all  (⌘/Ctrl+G)'),
-                ),
-              ),
-            ],
-          ),
-          body: LayoutBuilder(
-            builder: (context, constraints) {
-              final person = _personCard(context);
-              final iban = _ibanCard(context);
-              final wide = constraints.maxWidth >= 1100;
-              final cards = wide
-                  ? Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(flex: 6, child: person),
-                        const SizedBox(width: 16),
-                        Expanded(flex: 5, child: iban),
+          body: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final wide = constraints.maxWidth >= _wideLayoutWidth;
+                // Scrolling is only a fallback for windows smaller than the
+                // app is designed for.
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.all(8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 8,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: PresetBar(
+                              presets: _presets,
+                              activeIndex: _activePresetIndex,
+                              describe: _describePreset,
+                              onApply: _applyPreset,
+                              onSaveNew: _saveNewPreset,
+                              onAction: _onPresetAction,
+                            ),
+                          ),
+                          Tooltip(
+                            message:
+                                'Regenerate person and IBAN '
+                                '(⌘/Ctrl+G)',
+                            child: FilledButton.tonalIcon(
+                              onPressed: _regenerateAll,
+                              icon: const Icon(Icons.refresh),
+                              label: const Text('Regenerate all'),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (wide)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 8,
+                          children: [
+                            Expanded(flex: 6, child: person),
+                            Expanded(flex: 5, child: iban),
+                          ],
+                        )
+                      else ...[
+                        person,
+                        iban,
                       ],
-                    )
-                  : Column(
-                      children: [person, const SizedBox(height: 16), iban],
-                    );
-              return SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    PresetBar(
-                      presets: _presets,
-                      activeIndex: _activePresetIndex,
-                      describe: _describePreset,
-                      onApply: _applyPreset,
-                      onSaveNew: _saveNewPreset,
-                      onAction: _onPresetAction,
-                    ),
-                    const SizedBox(height: 16),
-                    cards,
-                  ],
-                ),
-              );
-            },
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ),
     );
   }
+}
 
-  // ---------------------------------------------------------------------------
-  // Person
-  // ---------------------------------------------------------------------------
+/// Window width from which the person and IBAN sections sit side by side.
+const _wideLayoutWidth = 1100.0;
 
-  Widget _personCard(BuildContext context) {
-    final p = _person;
+const _digitKeys = [
+  LogicalKeyboardKey.digit1,
+  LogicalKeyboardKey.digit2,
+  LogicalKeyboardKey.digit3,
+  LogicalKeyboardKey.digit4,
+  LogicalKeyboardKey.digit5,
+  LogicalKeyboardKey.digit6,
+  LogicalKeyboardKey.digit7,
+  LogicalKeyboardKey.digit8,
+  LogicalKeyboardKey.digit9,
+];
+
+class _PersonSection extends StatelessWidget {
+  const _PersonSection({
+    required this.person,
+    required this.personCountry,
+    required this.country,
+    required this.gender,
+    required this.ages,
+    required this.onCountryChanged,
+    required this.onGenderChanged,
+    required this.onAgesChanged,
+    required this.onAgeBound,
+    required this.onGenerate,
+  });
+
+  final Person person;
+
+  /// The country [person] was generated for; [country] may differ until the
+  /// next Generate.
+  final CountryProfile personCountry;
+  final CountryProfile country;
+  final GenderChoice gender;
+  final RangeValues ages;
+  final ValueChanged<CountryProfile> onCountryChanged;
+  final ValueChanged<GenderChoice> onGenderChanged;
+  final ValueChanged<RangeValues> onAgesChanged;
+  final void Function({int? min, int? max}) onAgeBound;
+  final VoidCallback onGenerate;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = person;
     final age = ageOn(p.birthDate, DateTime.now());
     final birth =
-        '${p.birthDate.year}-${pad(p.birthDate.month, 2)}-${pad(p.birthDate.day, 2)}';
-    final ssnLabel = _personCountry.ssnLabel;
+        '${p.birthDate.year}-${pad(p.birthDate.month, 2)}-'
+        '${pad(p.birthDate.day, 2)}';
+    final ssnLabel = personCountry.ssnLabel;
+    final ssnNote = personCountry.ssnUsesBirthDate
+        ? p.ssn.note
+        : '${p.ssn.note}\n\nDoes not encode a birth date, so the age range '
+              'does not affect it.';
 
-    final allText = [
+    String allText() => [
       'Name: ${p.fullName}',
       'Gender: ${p.gender.name}',
       'Birth date: $birth',
@@ -322,64 +411,27 @@ class _HomePageState extends State<HomePage> {
       title: 'Person',
       icon: Icons.person_outline,
       controls: [
-        _countryDropdown(
-          label: 'Country',
-          value: _country,
-          onChanged: (c) => setState(() {
-            _country = c;
-          }),
-        ),
+        _CountryDropdown(value: country, onChanged: onCountryChanged),
         SegmentedButton<GenderChoice>(
           segments: const [
             ButtonSegment(value: GenderChoice.random, label: Text('Random')),
             ButtonSegment(value: GenderChoice.male, label: Text('Male')),
             ButtonSegment(value: GenderChoice.female, label: Text('Female')),
           ],
-          selected: {_gender},
-          onSelectionChanged: (s) => setState(() {
-            _gender = s.first;
-          }),
+          selected: {gender},
+          onSelectionChanged: (s) => onGenderChanged(s.first),
         ),
-        SizedBox(
-          width: 420,
-          child: Row(
-            children: [
-              const Text('Age'),
-              const SizedBox(width: 8),
-              _AgeField(
-                label: 'Min age',
-                value: _ages.start.round(),
-                onCommit: (v) => _setAgeBound(min: v),
-              ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 6),
-                child: Text('–'),
-              ),
-              _AgeField(
-                label: 'Max age',
-                value: _ages.end.round(),
-                onCommit: (v) => _setAgeBound(max: v),
-              ),
-              Expanded(
-                child: RangeSlider(
-                  values: _ages,
-                  min: 0,
-                  max: 100,
-                  divisions: 100,
-                  labels: RangeLabels(
-                    '${_ages.start.round()}',
-                    '${_ages.end.round()}',
-                  ),
-                  onChanged: (v) => setState(() => _ages = v),
-                ),
-              ),
-            ],
-          ),
-        ),
+        _AgeRange(ages: ages, onChanged: onAgesChanged, onBound: onAgeBound),
         FilledButton.icon(
-          onPressed: _regeneratePerson,
+          onPressed: onGenerate,
           icon: const Icon(Icons.casino_outlined),
           label: const Text('Generate'),
+        ),
+        IconButton(
+          tooltip: 'Copy all person fields',
+          onPressed: () =>
+              copyToClipboard(context, 'all person fields', allText()),
+          icon: const Icon(Icons.copy_all),
         ),
       ],
       children: [
@@ -395,70 +447,63 @@ class _HomePageState extends State<HomePage> {
         CopyField(
           label: 'Phone',
           value: p.phone.value,
-          copyText: p.phone.value.replaceAll(RegExp(r'\s'), ''),
+          copyText: p.phone.value.replaceAll(' ', ''),
           safety: p.phone.safety,
           note: p.phone.note,
         ),
-        CopyField.generated(label: ssnLabel, generated: p.ssn),
-        if (!_personCountry.ssnUsesBirthDate)
-          Padding(
-            padding: const EdgeInsets.only(left: 170, top: 2),
-            child: Text(
-              '${_personCountry.ssnLabel} does not encode a birth date, so the age range does not affect it.',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
-        const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton.icon(
-            onPressed: () =>
-                copyToClipboard(context, 'all person fields', allText),
-            icon: const Icon(Icons.copy_all),
-            label: const Text('Copy all'),
-          ),
+        CopyField(
+          label: ssnLabel,
+          value: p.ssn.value,
+          safety: p.ssn.safety,
+          note: ssnNote,
         ),
       ],
     );
   }
+}
 
-  // ---------------------------------------------------------------------------
-  // IBAN
-  // ---------------------------------------------------------------------------
+class _IbanSection extends StatelessWidget {
+  const _IbanSection({
+    required this.iban,
+    required this.country,
+    required this.bank,
+    required this.onCountryChanged,
+    required this.onBankChanged,
+    required this.onGenerate,
+  });
 
-  Widget _ibanCard(BuildContext context) {
-    final spec = _ibanCountry.iban;
-    final resultSpec = _ibanResultCountry.iban;
-    final valid = isValidIban(_iban.iban);
+  final IbanResult iban;
+  final CountryProfile country;
+
+  /// The selected bank; null means a random one.
+  final Bank? bank;
+  final ValueChanged<CountryProfile> onCountryChanged;
+  final ValueChanged<Bank?> onBankChanged;
+  final VoidCallback onGenerate;
+
+  @override
+  Widget build(BuildContext context) {
+    final banks = country.iban.banks;
     return _Section(
       title: 'IBAN',
       icon: Icons.account_balance_outlined,
       controls: [
-        _countryDropdown(
-          label: 'Country',
-          value: _ibanCountry,
-          onChanged: (c) => setState(() {
-            _ibanCountry = c;
-            _bank = null;
-          }),
-        ),
+        _CountryDropdown(value: country, onChanged: onCountryChanged),
         FilterableDropdown<Bank?>(
-          key: ValueKey(_ibanCountry.code),
+          key: ValueKey(country.code),
           label: 'Bank (optional)',
           width: 260,
-          value: _bank,
-          enabled: spec.banks.isNotEmpty,
+          value: bank,
+          enabled: banks.isNotEmpty,
           entries: [
             const DropdownMenuEntry<Bank?>(value: null, label: 'Random bank'),
-            for (final b in spec.banks)
+            for (final b in banks)
               DropdownMenuEntry<Bank?>(value: b, label: b.name),
           ],
-          onSelected: (b) => setState(() {
-            _bank = b;
-          }),
+          onSelected: onBankChanged,
         ),
         FilledButton.icon(
-          onPressed: _regenerateIban,
+          onPressed: onGenerate,
           icon: const Icon(Icons.casino_outlined),
           label: const Text('Generate'),
         ),
@@ -466,49 +511,27 @@ class _HomePageState extends State<HomePage> {
       children: [
         CopyField(
           label: 'IBAN',
-          value: groupIban(_iban.iban),
-          copyText: _iban.iban,
+          value: groupIban(iban.iban),
+          copyText: iban.iban,
+          safety: iban.safety,
+          note: iban.note,
         ),
-        CopyField(label: 'Bank', value: _iban.bankName ?? '—'),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Icon(
-              valid ? Icons.check_circle_outline : Icons.error_outline,
-              size: 16,
-              color: valid ? Colors.green : Colors.red,
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                valid
-                    ? 'Passes the IBAN MOD-97 check and the national check digits where they exist. '
-                          'The account number is random and almost certainly does not exist.'
-                    : 'Checksum failed. Please report this.',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ),
-          ],
-        ),
-        if (resultSpec.note != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              resultSpec.note!,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
+        CopyField(label: 'Bank', value: iban.bankName ?? '—'),
       ],
     );
   }
+}
 
-  Widget _countryDropdown({
-    required String label,
-    required CountryProfile value,
-    required ValueChanged<CountryProfile> onChanged,
-  }) {
+class _CountryDropdown extends StatelessWidget {
+  const _CountryDropdown({required this.value, required this.onChanged});
+
+  final CountryProfile value;
+  final ValueChanged<CountryProfile> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
     return FilterableDropdown<CountryProfile>(
-      label: label,
+      label: 'Country',
       width: 230,
       value: value,
       entries: [
@@ -520,17 +543,57 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-const _digitKeys = [
-  LogicalKeyboardKey.digit1,
-  LogicalKeyboardKey.digit2,
-  LogicalKeyboardKey.digit3,
-  LogicalKeyboardKey.digit4,
-  LogicalKeyboardKey.digit5,
-  LogicalKeyboardKey.digit6,
-  LogicalKeyboardKey.digit7,
-  LogicalKeyboardKey.digit8,
-  LogicalKeyboardKey.digit9,
-];
+/// The age range as two typeable bounds plus a slider.
+class _AgeRange extends StatelessWidget {
+  const _AgeRange({
+    required this.ages,
+    required this.onChanged,
+    required this.onBound,
+  });
+
+  final RangeValues ages;
+  final ValueChanged<RangeValues> onChanged;
+  final void Function({int? min, int? max}) onBound;
+
+  @override
+  Widget build(BuildContext context) {
+    final min = ages.start.round();
+    final max = ages.end.round();
+    return SizedBox(
+      width: 400,
+      child: Row(
+        children: [
+          const Text('Age'),
+          const SizedBox(width: 8),
+          _AgeField(
+            label: 'Min age',
+            value: min,
+            onCommit: (v) => onBound(min: v),
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 6),
+            child: Text('–'),
+          ),
+          _AgeField(
+            label: 'Max age',
+            value: max,
+            onCommit: (v) => onBound(max: v),
+          ),
+          Expanded(
+            child: RangeSlider(
+              values: ages,
+              min: 0,
+              max: 100,
+              divisions: 100,
+              labels: RangeLabels('$min', '$max'),
+              onChanged: onChanged,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 /// A small numeric field for one end of the age range. The typed value is
 /// applied on Enter or when the field loses focus; while the field is not
@@ -557,16 +620,7 @@ class _AgeFieldState extends State<_AgeField> {
   @override
   void initState() {
     super.initState();
-    _focus.addListener(() {
-      if (_focus.hasFocus) {
-        _text.selection = TextSelection(
-          baseOffset: 0,
-          extentOffset: _text.text.length,
-        );
-      } else {
-        _commit();
-      }
-    });
+    _focus.addListener(_onFocusChange);
   }
 
   @override
@@ -580,9 +634,22 @@ class _AgeFieldState extends State<_AgeField> {
 
   @override
   void dispose() {
-    _focus.dispose();
+    _focus
+      ..removeListener(_onFocusChange)
+      ..dispose();
     _text.dispose();
     super.dispose();
+  }
+
+  void _onFocusChange() {
+    if (_focus.hasFocus) {
+      _text.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: _text.text.length,
+      );
+    } else {
+      _commit();
+    }
   }
 
   void _commit() {
@@ -621,6 +688,8 @@ class _AgeFieldState extends State<_AgeField> {
   }
 }
 
+/// A flat card whose title shares one wrapping row with its [controls], so
+/// that no vertical space goes to a header.
 class _Section extends StatelessWidget {
   const _Section({
     required this.title,
@@ -639,27 +708,30 @@ class _Section extends StatelessWidget {
     final theme = Theme.of(context);
     return Card(
       elevation: 0,
+      margin: EdgeInsets.zero,
       color: theme.colorScheme.surfaceContainerLow,
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Icon(icon, color: theme.colorScheme.primary),
-                const SizedBox(width: 8),
-                Text(title, style: theme.textTheme.titleLarge),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 6,
+                  children: [
+                    Icon(icon, size: 20, color: theme.colorScheme.primary),
+                    Text(title, style: theme.textTheme.titleMedium),
+                  ],
+                ),
+                ...controls,
               ],
             ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 16,
-              runSpacing: 12,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: controls,
-            ),
-            const Divider(height: 32),
+            const Divider(height: 16),
             ...children,
           ],
         ),

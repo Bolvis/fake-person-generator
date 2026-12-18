@@ -5,6 +5,8 @@ import 'ui/safety_colors.dart';
 
 void main() => runApp(const FakePersonApp());
 
+/// The app. Its density is compact everywhere, so that everything fits in a
+/// small window without scrolling.
 class FakePersonApp extends StatelessWidget {
   const FakePersonApp({super.key});
 
@@ -16,13 +18,13 @@ class FakePersonApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorSchemeSeed: seed,
-        useMaterial3: true,
+        visualDensity: VisualDensity.compact,
         extensions: [SafetyColors.light],
       ),
       darkTheme: ThemeData(
         colorSchemeSeed: seed,
         brightness: Brightness.dark,
-        useMaterial3: true,
+        visualDensity: VisualDensity.compact,
         extensions: [SafetyColors.dark],
       ),
       home: const HomePage(),

@@ -72,35 +72,63 @@ class PresetBar extends StatelessWidget {
         Text('Presets', style: theme.textTheme.titleSmall),
         const SizedBox(width: 4),
         for (var i = 0; i < presets.length; i++)
-          Builder(
-            builder: (chipContext) {
-              final shortcut = i < 9 ? '\n⌘/Ctrl+${i + 1}' : '';
-              return Tooltip(
-                message:
-                    '${describe(presets[i])}$shortcut\n'
-                    'Right-click to update, rename or delete',
-                child: GestureDetector(
-                  onSecondaryTapDown: (d) =>
-                      _showMenu(chipContext, i, d.globalPosition),
-                  onLongPressStart: (d) =>
-                      _showMenu(chipContext, i, d.globalPosition),
-                  child: ChoiceChip(
-                    label: Text(presets[i].name),
-                    selected: i == activeIndex,
-                    onSelected: (_) => onApply(i),
-                  ),
-                ),
-              );
-            },
+          _PresetChip(
+            name: presets[i].name,
+            description: describe(presets[i]),
+            shortcut: i < 9 ? '⌘/Ctrl+${i + 1}' : null,
+            selected: i == activeIndex,
+            onApply: () => onApply(i),
+            onMenu: (chipContext, at) => _showMenu(chipContext, i, at),
           ),
-        ActionChip(
-          avatar: const Icon(Icons.add, size: 18),
-          label: Text(
-            presets.isEmpty ? 'Save current settings as preset' : 'Save…',
+        Tooltip(
+          message: 'Save the current settings as a preset',
+          child: ActionChip(
+            avatar: const Icon(Icons.add, size: 18),
+            label: const Text('Save preset'),
+            onPressed: onSaveNew,
           ),
-          onPressed: onSaveNew,
         ),
       ],
+    );
+  }
+}
+
+class _PresetChip extends StatelessWidget {
+  const _PresetChip({
+    required this.name,
+    required this.description,
+    required this.shortcut,
+    required this.selected,
+    required this.onApply,
+    required this.onMenu,
+  });
+
+  final String name;
+  final String description;
+  final String? shortcut;
+  final bool selected;
+  final VoidCallback onApply;
+
+  /// Opens the update/rename/delete menu at a global position.
+  final void Function(BuildContext context, Offset at) onMenu;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: [
+        description,
+        ?shortcut,
+        'Right-click to update, rename or delete',
+      ].join('\n'),
+      child: GestureDetector(
+        onSecondaryTapDown: (d) => onMenu(context, d.globalPosition),
+        onLongPressStart: (d) => onMenu(context, d.globalPosition),
+        child: ChoiceChip(
+          label: Text(name),
+          selected: selected,
+          onSelected: (_) => onApply(),
+        ),
+      ),
     );
   }
 }

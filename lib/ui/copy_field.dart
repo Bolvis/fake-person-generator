@@ -1,25 +1,29 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/models.dart';
 import 'safety_colors.dart';
 
-Future<void> copyToClipboard(BuildContext context, String label, String text) {
+/// Copies [text] and confirms it with a short snack bar naming [label].
+Future<void> copyToClipboard(
+  BuildContext context,
+  String label,
+  String text,
+) async {
   final messenger = ScaffoldMessenger.of(context);
-  return Clipboard.setData(ClipboardData(text: text)).then((_) {
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('Copied $label'),
-          duration: const Duration(milliseconds: 1200),
-          behavior: SnackBarBehavior.floating,
-          width: 280,
-        ),
-      );
-  });
+  await Clipboard.setData(ClipboardData(text: text));
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text('Copied $label'),
+        duration: const Duration(milliseconds: 1200),
+        behavior: SnackBarBehavior.floating,
+        width: 280,
+      ),
+    );
 }
 
 /// One labelled, selectable value with an optional safety badge and a
@@ -46,6 +50,8 @@ class CopyField extends StatelessWidget {
   final String label;
   final String value;
   final Safety? safety;
+
+  /// Details shown in the safety badge's tooltip.
   final String? note;
 
   /// What is copied, if different from the displayed [value].
@@ -54,35 +60,32 @@ class CopyField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 170,
-            child: Text(
-              label,
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+    return Row(
+      children: [
+        SizedBox(
+          width: 170,
+          child: Text(
+            label,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-          Expanded(
-            child: SelectableText(
-              value,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                fontFamily: 'monospace',
-                fontFamilyFallback: const ['Menlo', 'Consolas', 'Courier New'],
-              ),
+        ),
+        Expanded(
+          child: SelectableText(
+            value,
+            style: theme.textTheme.bodyLarge?.copyWith(
+              fontFamily: 'monospace',
+              fontFamilyFallback: const ['Menlo', 'Consolas', 'Courier New'],
             ),
           ),
-          if (safety != null) ...[
-            SafetyBadge(safety: safety!, note: note),
-            const SizedBox(width: 8),
-          ],
-          _CopyButton(label: label, text: copyText ?? value),
+        ),
+        if (safety case final safety?) ...[
+          SafetyBadge(safety: safety, note: note),
+          const SizedBox(width: 4),
         ],
-      ),
+        _CopyButton(label: label, text: copyText ?? value),
+      ],
     );
   }
 }
@@ -121,6 +124,7 @@ class _CopyButtonState extends State<_CopyButton> {
   Widget build(BuildContext context) {
     return IconButton(
       tooltip: 'Copy ${widget.label}',
+      iconSize: 20,
       onPressed: _copy,
       icon: AnimatedSwitcher(
         duration: const Duration(milliseconds: 150),
