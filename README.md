@@ -2,6 +2,8 @@
 
 A small Flutter app for desktop (macOS, Windows, Linux) and the web that generates safe test data: a fake person (name, birth date, email, phone, national ID number) and IBANs. Every field has a copy button, and ⌘/Ctrl+G regenerates everything.
 
+**Try it online:** <https://bolvis.github.io/fake-person-generator/>. The **Deploy web app** workflow publishes it to GitHub Pages when run from the Actions tab.
+
 ```sh
 flutter run -d macos      # or windows / linux
 flutter run -d chrome --web-port=5055
