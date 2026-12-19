@@ -381,6 +381,28 @@ void main() {
     });
   });
 
+  for (final size in const [Size(1400, 1000), Size(1024, 768)]) {
+    testWidgets('Generate sits on its own line at $size', (tester) async {
+      await _pumpApp(tester, size: size);
+      final buttons = find.widgetWithText(FilledButton, 'Generate');
+      final icons = [Icons.person_outline, Icons.account_balance_outlined];
+      for (final (i, icon) in icons.indexed) {
+        final button = tester.getRect(buttons.at(i));
+        final title = tester.getRect(find.byIcon(icon));
+        final card = find.ancestor(
+          of: buttons.at(i),
+          matching: find.byType(Card),
+        );
+        final divider = tester.getRect(
+          find.descendant(of: card, matching: find.byType(Divider)),
+        );
+        // Ends the line, below the section's title row.
+        expect(button.right, divider.right);
+        expect(button.top, greaterThan(title.bottom));
+      }
+    });
+  }
+
   testWidgets('an unreadable presets file is reported, not overwritten', (
     tester,
   ) async {

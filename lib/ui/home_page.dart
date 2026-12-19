@@ -454,12 +454,8 @@ class _PersonSection extends StatelessWidget {
         _CountryDropdown(value: country, onChanged: onCountryChanged),
         _GenderSelector(value: gender, onChanged: onGenderChanged),
         _AgeRange(ages: ages, onChanged: onAgesChanged, onBound: onAgeBound),
-        FilledButton.icon(
-          onPressed: onGenerate,
-          icon: const Icon(Icons.casino_outlined),
-          label: const Text('Generate'),
-        ),
       ],
+      onGenerate: onGenerate,
       children: [
         if (visible(OutputField.fullName))
           CopyField(label: 'Full name', value: p.fullName),
@@ -538,12 +534,8 @@ class _IbanSection extends StatelessWidget {
           ],
           onSelected: onBankChanged,
         ),
-        FilledButton.icon(
-          onPressed: onGenerate,
-          icon: const Icon(Icons.casino_outlined),
-          label: const Text('Generate'),
-        ),
       ],
+      onGenerate: onGenerate,
       children: [
         if (visible(OutputField.iban))
           CopyField(
@@ -818,12 +810,17 @@ class _Section extends StatelessWidget {
     required this.title,
     required this.icon,
     required this.controls,
+    required this.onGenerate,
     required this.children,
   });
 
   final String title;
   final IconData icon;
   final List<Widget> controls;
+
+  /// Drives the Generate button, which always sits on its own line below
+  /// [controls] so it stays in the same place whatever the window width.
+  final VoidCallback onGenerate;
   final List<Widget> children;
 
   @override
@@ -834,7 +831,7 @@ class _Section extends StatelessWidget {
       margin: EdgeInsets.zero,
       color: theme.colorScheme.surfaceContainerLow,
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -854,7 +851,16 @@ class _Section extends StatelessWidget {
                 ...controls,
               ],
             ),
-            const Divider(height: 16),
+            const SizedBox(height: 4),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: FilledButton.icon(
+                onPressed: onGenerate,
+                icon: const Icon(Icons.casino_outlined),
+                label: const Text('Generate'),
+              ),
+            ),
+            const Divider(height: 12),
             ...children,
           ],
         ),
