@@ -1,52 +1,62 @@
-# Fake Person Generator
+<p align="center">
+  <img src="assets/icon/app_icon.png" alt="Fake Person Generator icon" width="96">
+</p>
 
-A small Flutter app for desktop (macOS, Windows, Linux) and the web that generates safe test data: a fake person (name, birth date, email, phone, national ID number) and IBANs. Every field has a copy button, and ⌘/Ctrl+G regenerates everything.
+<h1 align="center">Fake Person Generator</h1>
 
-**Try it online:** <https://bolvis.github.io/fake-person-generator/>. The **Deploy web app** workflow publishes it to GitHub Pages when run from the Actions tab.
+<p align="center">
+  Safe, realistic fake people and IBANs for testing, in one click.<br>
+  <a href="https://bolvis.github.io/fake-person-generator/"><b>Try it in your browser</b></a>
+  ·
+  <a href="https://github.com/Bolvis/fake-person-generator/releases"><b>Download</b></a>
+</p>
 
-```sh
-flutter run -d macos      # or windows / linux
-flutter run -d chrome --web-port=5055
-flutter test
-flutter test --platform chrome test/web_storage_test.dart
-```
+![Fake Person Generator showing a generated Finnish person and IBAN](docs/screenshot.png)
 
-## Releases
+Fake Person Generator is a small app for Windows, macOS, Linux and the web. It creates test data that looks real and passes real validation: a name, birth date, email, phone number and national ID number, plus a bank account number (IBAN). Each value is labelled with how safe it is to use.
 
-[GitHub Releases](https://github.com/Bolvis/fake-person-generator/releases) contain:
+## How to use it
 
-- **Windows:** a `-setup.exe` installer (per user, no admin rights needed) and a `-portable.zip`. Both include the Visual C++ runtime.
-- **Linux:** a `.deb` for Ubuntu 26.04 LTS and an `.rpm` for Fedora 45. Install with `sudo apt install ./<file>.deb` or `sudo dnf install ./<file>.rpm`.
-- **macOS:** a `.dmg`. Open it and drag the app onto Applications. The app is unsigned, so open it the first time with right-click → Open.
-- **Web:** a `-web.zip` built for WebAssembly, with a JavaScript fallback. Serve the unzipped folder over HTTP, for example with `python -m http.server`. Browsers do not load it from `file://`.
+1. **Pick a country** and, if you like, a gender and an age range.
+2. Click **Generate**, or press **Ctrl+G** (**⌘G** on a Mac) to regenerate everything at once.
+3. Click the **copy** button next to any value to put it on the clipboard.
+4. Check the **safety badge** next to a value before you use it (see below).
 
-To build them:
+You can also:
 
-```sh
-powershell -ExecutionPolicy Bypass -File tool/release_windows.ps1  # needs Inno Setup 6
-flutter build web --wasm --release                                  # zip build/web
-tool/release_macos.sh                                               # on a Mac
-tool/release_linux.sh                                               # on Ubuntu 26.04, needs nfpm
-```
-
-## Presets and visible fields
-
-The ⚙ (tune) button next to **Regenerate all** chooses which fields are shown. A section whose fields are all hidden disappears. This choice is kept across restarts but is not part of a preset.
-
-Saved presets are stored in `presets.json`, and the visible fields in `settings.json`, in the app's Application Support folder on desktop. On the web both go in the browser's `localStorage`.
-
-`localStorage` belongs to one origin, port included, so run Chrome with a fixed `--web-port` (the VS Code launch configuration does this). Plain `flutter run -d chrome` picks a new port each time, and saved presets and settings seem to vanish. Flutter's Chrome also uses a throwaway profile: its storage is kept in `.dart_tool/chrome-device` only when that Chrome window closes normally.
+- **Save a preset** to keep a combination of country, gender and age you use often.
+- Use the **⚙ button** in the top right to choose which fields are shown.
 
 ## Safety badges
 
-| Badge | Meaning |
+The data is made up, but some numbers could still match a real person or account by chance. Every value carries a badge that tells you how safe it is.
+
+| Badge | What it means |
 |---|---|
-| **Reserved** | From a range officially reserved for fiction or examples (emails on `example.com/.net/.org`; phones in SE, FR and UK). |
-| **Test range** | From a range reserved for test identities (FI HETU individual number 900–999; NO synthetic fødselsnummer with month + 80). |
-| **Format only** | Valid format and checksum only, so it could match a real value (other phones and ID numbers, and every IBAN). Use only in test systems. |
+| 🟢 **Reserved** | Taken from a range officially set aside for examples and fiction, so it never belongs to anyone. All emails use `example.com`, `example.net` or `example.org`. |
+| 🔵 **Test range** | Taken from a range set aside for test identities, so it is not given to real people. |
+| 🟠 **Format only** | Correctly formed and passes its check digits, but could match a real value. Use it only in test systems. |
 
-IBANs pass the MOD-97 check and the national check digits where a country has them. The account numbers are random, so an IBAN could belong to a real account. Hover over a badge for details.
+Hover over a badge in the app for details.
 
-## Countries
+## Supported countries
 
-FI, SE, NO, EE, PL, DE, NL, FR, ES, GB. Each country lives in `lib/data/countries.dart`, with its generators in `ssn.dart`, `phone.dart` and `iban.dart`.
+| Country | National ID | Phone | ID number | IBAN |
+|---|---|---|---|---|
+| 🇫🇮 Finland | HETU | 🟠 Format only | 🔵 Test range | 🟠 Format only |
+| 🇸🇪 Sweden | Personnummer | 🟢 Reserved | 🟠 Format only | 🟠 Format only |
+| 🇳🇴 Norway | Fødselsnummer | 🟠 Format only | 🔵 Test range | 🟠 Format only |
+| 🇪🇪 Estonia | Isikukood | 🟠 Format only | 🟠 Format only | 🟠 Format only |
+| 🇵🇱 Poland | PESEL | 🟠 Format only | 🟠 Format only | 🟠 Format only |
+| 🇩🇪 Germany | Sozialversicherungsnummer | 🟠 Format only | 🟠 Format only | 🟠 Format only |
+| 🇳🇱 Netherlands | BSN | 🟠 Format only | 🟠 Format only | 🟠 Format only |
+| 🇫🇷 France | NIR | 🟢 Reserved | 🟠 Format only | 🟠 Format only |
+| 🇪🇸 Spain | DNI | 🟠 Format only | 🟠 Format only | 🟠 Format only |
+| 🇬🇧 United Kingdom | National Insurance number | 🟢 Reserved | 🟠 Format only | 🟠 Format only |
+
+## More information
+
+- [Installing the app](docs/INSTALL.md): downloads for each platform and first-run tips.
+- [Development](docs/DEVELOPMENT.md): running from source, tests and where data is stored.
+- [Releases](docs/RELEASES.md): building release packages and deploying the web app.
+- [AGENTS.md](AGENTS.md): coding rules for contributors and AI agents.

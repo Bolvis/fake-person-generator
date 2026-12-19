@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Rules for AI agents (and people) working on Fake Person Generator, a Flutter app for desktop (macOS, Windows, Linux) and the web that generates safe fake test data. See [README.md](README.md) for what the app does and how to run it.
+Rules for AI agents (and people) working on Fake Person Generator, a Flutter app for desktop (macOS, Windows, Linux) and the web that generates safe fake test data. See [README.md](README.md) for what the app does and [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for how to run it.
 
 ## Core rules
 
@@ -23,7 +23,7 @@ Rules for AI agents (and people) working on Fake Person Generator, a Flutter app
 - `lib/data/`: country definitions (`countries.dart`) and generators (`person`, `ssn`, `phone`, `iban`). These are pure Dart and must not depend on `lib/ui/`.
 - `lib/ui/`: widgets.
 - Platform-specific code goes behind conditional imports, as in `preset_storage.dart` → `_io.dart` / `_web.dart`. Do not import `dart:io` or `package:web` directly anywhere else.
-- To add a country, add it in `countries.dart` and its generators in `ssn.dart`, `phone.dart` and `iban.dart`. Then update the country list and safety badges in the README.
+- To add a country, add it in `countries.dart` and its generators in `ssn.dart`, `phone.dart` and `iban.dart`. Then update the countries table and its safety badges in the README.
 
 ## Data safety
 
@@ -67,4 +67,4 @@ flutter test --platform chrome test/web_storage_test.dart   # when touching web 
 - After editing widgets in a running app, use hot reload to check the result.
 - If the Dart and Flutter MCP server (`dart mcp-server`) is available, prefer its tools for analysis, symbol lookup, running tests, formatting and pub.dev searches.
 - Commit only when asked, and only with Conventional Commit messages (see Core rules).
-- Keep the README in sync when user-visible behavior, countries or safety badges change.
+- Keep the README and `docs/` in sync when user-visible behavior, countries, safety badges or the release process change.
