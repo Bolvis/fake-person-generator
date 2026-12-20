@@ -2,16 +2,17 @@ name: Linux release
 
 # Builds the Flatpak tarballs for x86_64 and aarch64 on native runners
 # (Flutter cannot cross-build the Linux app without an arm64 sysroot) and
-# writes the Flathub manifest for them. On a published release, attaches
-# both to it; a manual run only keeps them as workflow artifacts.
+# writes the Flathub manifest for them. Runs only when started by hand
+# (see AGENTS.md). Given a release tag, it builds that tag and attaches
+# the files to its release; without one it only keeps them as workflow
+# artifacts.
 on:
-  release:
-    types: [published]
   workflow_dispatch:
-  # TODO(before merging the flatpak branch): remove. Lets the workflow run
-  # before it exists on main, where manual runs need it to be.
-  push:
-    branches: [flatpak]
+    inputs:
+      tag:
+        description: Release tag to build and attach to, e.g. v1.0.2
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -29,10 +30,12 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
       - name: Check the tag matches pubspec.yaml
-        if: github.event_name == 'release'
+        if: inputs.tag != ''
         env:
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ inputs.tag }}
         run: |
           version=$(sed -nE 's/^version:[[:space:]]*([^+[:space:]]+).*/\1/p' pubspec.yaml)
           [[ $TAG == "v$version" ]] || {
@@ -63,6 +66,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
       - uses: actions/download-artifact@v8
         with:
           pattern: tarball-*
@@ -76,10 +81,10 @@ jobs:
             build/release/*.tar.gz
             build/release/*.yml
       - name: Attach to the release
-        if: github.event_name == 'release'
+        if: inputs.tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ inputs.tag }}
         run: >-
           gh release upload "$TAG" --clobber
           build/release/*.tar.gz build/release/*.yml
