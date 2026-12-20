@@ -71,36 +71,67 @@ class CopyField extends StatelessWidget {
         color: theme.colorScheme.onSurfaceVariant,
       ),
     );
-    return Row(
-      children: [
-        SizedBox(
-          width: 170,
-          child: switch (labelTooltip) {
-            final tooltip? => Tooltip(
-              message: tooltip,
-              child: Align(alignment: Alignment.centerLeft, child: labelText),
+    final labelWidget = switch (labelTooltip) {
+      final tooltip? => Tooltip(message: tooltip, child: labelText),
+      null => labelText,
+    };
+    final valueText = SelectableText(
+      value,
+      style: theme.textTheme.bodyLarge?.copyWith(
+        fontFamily: 'monospace',
+        fontFamilyFallback: const ['Menlo', 'Consolas', 'Courier New'],
+      ),
+    );
+    final badge = switch (safety) {
+      final safety? => SafetyBadge(safety: safety, note: note),
+      null => null,
+    };
+    final copy = _CopyButton(label: label, text: copyText ?? value);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // On a phone a label column would leave the value too little room,
+        // so the label and badge move to a line of their own.
+        if (constraints.maxWidth < _stackedWidth) {
+          return Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  spacing: 8,
+                  children: [
+                    Flexible(child: labelWidget),
+                    ?badge,
+                  ],
+                ),
+                Row(
+                  children: [
+                    Expanded(child: valueText),
+                    copy,
+                  ],
+                ),
+              ],
             ),
-            null => labelText,
-          },
-        ),
-        Expanded(
-          child: SelectableText(
-            value,
-            style: theme.textTheme.bodyLarge?.copyWith(
-              fontFamily: 'monospace',
-              fontFamilyFallback: const ['Menlo', 'Consolas', 'Courier New'],
+          );
+        }
+        return Row(
+          children: [
+            SizedBox(
+              width: 170,
+              child: Align(alignment: Alignment.centerLeft, child: labelWidget),
             ),
-          ),
-        ),
-        if (safety case final safety?) ...[
-          SafetyBadge(safety: safety, note: note),
-          const SizedBox(width: 4),
-        ],
-        _CopyButton(label: label, text: copyText ?? value),
-      ],
+            Expanded(child: valueText),
+            if (badge != null) ...[badge, const SizedBox(width: 4)],
+            copy,
+          ],
+        );
+      },
     );
   }
 }
+
+/// Width below which [CopyField] puts its label above the value.
+const _stackedWidth = 440.0;
 
 class _CopyButton extends StatefulWidget {
   const _CopyButton({required this.label, required this.text});
@@ -172,6 +203,9 @@ class SafetyBadge extends StatelessWidget {
     return Tooltip(
       message: note ?? '',
       waitDuration: const Duration(milliseconds: 300),
+      // The badge does nothing else when tapped, so a tap (the only easy
+      // gesture on a phone) shows the note.
+      triggerMode: TooltipTriggerMode.tap,
       constraints: const BoxConstraints(maxWidth: 360),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

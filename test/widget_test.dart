@@ -403,6 +403,88 @@ void main() {
     });
   }
 
+  testWidgets('top buttons stay put as presets wrap onto more lines', (
+    tester,
+  ) async {
+    Future<(Rect, Rect)> buttons(int presets) async {
+      await _pumpApp(
+        tester,
+        size: const Size(375, 667),
+        presets: [
+          for (var i = 0; i < presets; i++)
+            Preset(
+              name: 'Finland, $i–53',
+              personCountry: 'FI',
+              gender: GenderChoice.random,
+              minAge: i,
+              maxAge: 53,
+              ibanCountry: 'FI',
+            ),
+        ],
+      );
+      return (
+        tester.getRect(find.byIcon(Icons.refresh)),
+        tester.getRect(find.byIcon(Icons.tune)),
+      );
+    }
+
+    final none = await buttons(0);
+    expect(await buttons(5), none);
+  });
+
+  for (final size in const [Size(375, 667), Size(1400, 1000)]) {
+    testWidgets('selecting a preset moves no chip at $size', (tester) async {
+      await _pumpApp(
+        tester,
+        size: size,
+        presets: [
+          for (final min in [0, 10, 20, 30])
+            Preset(
+              name: 'Finland, $min–53',
+              personCountry: 'FI',
+              gender: GenderChoice.random,
+              minAge: min,
+              maxAge: 53,
+              ibanCountry: 'FI',
+            ),
+        ],
+      );
+      final chips = find.byWidgetPredicate(
+        (w) => w is ChoiceChip || w is ActionChip,
+      );
+      List<Rect> rects() => [
+        for (var i = 0; i < chips.evaluate().length; i++)
+          tester.getRect(chips.at(i)),
+      ];
+      final before = rects();
+      for (final name in ['Finland, 10–53', 'Finland, 0–53']) {
+        await tester.tap(find.text(name));
+        await tester.pumpAndSettle();
+        expect(rects(), before, reason: 'after selecting $name');
+      }
+    });
+  }
+
+  testWidgets('Generate gets more room around it on a phone', (tester) async {
+    /// Gaps above and below the IBAN card's Generate button.
+    Future<(double, double)> gaps(Size size) async {
+      await _pumpApp(tester, size: size);
+      final button = tester.getRect(
+        find.widgetWithText(FilledButton, 'Generate').last,
+      );
+      final bank = tester.getRect(find.text('Bank (optional)').first);
+      final iban = tester.getRect(
+        find.byWidgetPredicate((w) => w is CopyField && w.label == 'IBAN'),
+      );
+      return (button.top - bank.bottom, iban.top - button.bottom);
+    }
+
+    final (deskAbove, deskBelow) = await gaps(const Size(1024, 768));
+    final (phoneAbove, phoneBelow) = await gaps(const Size(360, 740));
+    expect(phoneAbove, greaterThanOrEqualTo(deskAbove + 8));
+    expect(phoneBelow, greaterThanOrEqualTo(deskBelow + 16));
+  });
+
   testWidgets('an unreadable presets file is reported, not overwritten', (
     tester,
   ) async {
@@ -434,6 +516,61 @@ void main() {
         find.byType(Scrollable).first,
       );
       expect(scroll.position.maxScrollExtent, 0);
+    });
+  }
+
+  for (final size in const [Size(360, 740), Size(412, 915)]) {
+    testWidgets('fits a $size phone screen readably', (tester) async {
+      await _pumpApp(tester, size: size);
+      expect(tester.takeException(), isNull); // no overflow
+      // The top bar keeps room for presets with an icon-only button.
+      expect(find.text('Regenerate all'), findsNothing);
+      expect(
+        find.byTooltip('Regenerate person and IBAN (⌘/Ctrl+G)'),
+        findsOneWidget,
+      );
+      // Values get most of the width instead of being squeezed by labels.
+      final values = find.descendant(
+        of: find.byType(CopyField),
+        matching: find.byType(SelectableText),
+      );
+      expect(values, findsWidgets);
+      for (var i = 0; i < values.evaluate().length; i++) {
+        final width = tester.getSize(values.at(i)).width;
+        expect(width, greaterThan(size.width * 0.6));
+      }
+    });
+  }
+
+  for (final (size, phone) in const [
+    (Size(360, 740), true),
+    (Size(1400, 1000), false),
+  ]) {
+    testWidgets('filters ${phone ? 'get a line each' : 'share a line'} at '
+        '$size', (tester) async {
+      await _pumpApp(tester, size: size);
+      final card = find.ancestor(
+        of: find.byType(RangeSlider),
+        matching: find.byType(Card),
+      );
+      final country = tester.getRect(
+        find
+            .descendant(
+              of: card,
+              matching: find.byWidgetPredicate((w) => w is DropdownMenu),
+            )
+            .first,
+      );
+      final gender = tester.getRect(find.byType(SegmentedButton<GenderChoice>));
+      if (phone) {
+        final age = tester.getRect(find.byType(RangeSlider));
+        expect(gender.top, greaterThanOrEqualTo(country.bottom));
+        expect(age.top, greaterThanOrEqualTo(gender.bottom));
+        // Dropdowns fill the line.
+        expect(country.width, greaterThan(size.width * 0.8));
+      } else {
+        expect(gender.center.dy, closeTo(country.center.dy, 2));
+      }
     });
   }
 

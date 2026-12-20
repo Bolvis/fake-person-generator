@@ -326,57 +326,58 @@ class _HomePageState extends State<HomePage> {
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final wide = constraints.maxWidth >= _wideLayoutWidth;
+                final compact = constraints.maxWidth < _phoneWidth;
                 // Scrolling is only a fallback for windows smaller than the
                 // app is designed for.
-                return SingleChildScrollView(
-                  padding: const EdgeInsets.all(8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: 8,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: PresetBar(
-                              presets: _presets,
-                              activeIndex: _activePresetIndex,
-                              describe: _describePreset,
-                              onApply: _applyPreset,
-                              onSaveNew: _saveNewPreset,
-                              onAction: _onPresetAction,
-                            ),
-                          ),
-                          Tooltip(
-                            message:
-                                'Regenerate person and IBAN '
-                                '(⌘/Ctrl+G)',
-                            child: FilledButton.tonalIcon(
-                              onPressed: _regenerateAll,
-                              icon: const Icon(Icons.refresh),
-                              label: const Text('Regenerate all'),
-                            ),
-                          ),
-                          _FieldsMenu(
-                            settings: _settings,
-                            onToggle: _toggleField,
-                            onShowAll: () => _setHiddenFields({}),
-                          ),
-                        ],
-                      ),
-                      if (wide && showPerson && showIban)
+                return _Compact(
+                  compact,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 8,
+                      children: [
                         Row(
+                          // The buttons stay on the first line however many
+                          // lines the presets wrap onto.
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: 8,
                           children: [
-                            Expanded(flex: 6, child: person),
-                            Expanded(flex: 5, child: iban),
+                            Expanded(
+                              child: PresetBar(
+                                presets: _presets,
+                                activeIndex: _activePresetIndex,
+                                describe: _describePreset,
+                                onApply: _applyPreset,
+                                onSaveNew: _saveNewPreset,
+                                onAction: _onPresetAction,
+                              ),
+                            ),
+                            _RegenerateAllButton(
+                              compact: compact,
+                              onPressed: _regenerateAll,
+                            ),
+                            _FieldsMenu(
+                              settings: _settings,
+                              onToggle: _toggleField,
+                              onShowAll: () => _setHiddenFields({}),
+                            ),
                           ],
-                        )
-                      else ...[
-                        if (showPerson) person,
-                        if (showIban) iban,
+                        ),
+                        if (wide && showPerson && showIban)
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: 8,
+                            children: [
+                              Expanded(flex: 6, child: person),
+                              Expanded(flex: 5, child: iban),
+                            ],
+                          )
+                        else ...[
+                          if (showPerson) person,
+                          if (showIban) iban,
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 );
               },
@@ -390,6 +391,9 @@ class _HomePageState extends State<HomePage> {
 
 /// Window width from which the person and IBAN sections sit side by side.
 const _wideLayoutWidth = 1100.0;
+
+/// Window width below which the layout is tightened for phones.
+const _phoneWidth = 600.0;
 
 const _digitKeys = [
   LogicalKeyboardKey.digit1,
@@ -550,6 +554,33 @@ class _IbanSection extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Regenerates both sections; icon-only on a phone, where the label would
+/// crowd out the presets beside it.
+class _RegenerateAllButton extends StatelessWidget {
+  const _RegenerateAllButton({required this.compact, required this.onPressed});
+
+  final bool compact;
+  final VoidCallback onPressed;
+
+  static const _tooltip = 'Regenerate person and IBAN (⌘/Ctrl+G)';
+
+  @override
+  Widget build(BuildContext context) => compact
+      ? IconButton.filledTonal(
+          tooltip: _tooltip,
+          onPressed: onPressed,
+          icon: const Icon(Icons.refresh),
+        )
+      : Tooltip(
+          message: _tooltip,
+          child: FilledButton.tonalIcon(
+            onPressed: onPressed,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Regenerate all'),
+          ),
+        );
 }
 
 /// The "Visible fields" menu: a checkbox per field. A section whose fields
@@ -803,6 +834,19 @@ class _AgeFieldState extends State<_AgeField> {
   }
 }
 
+/// Tells the [_Section]s below whether the window is phone sized.
+class _Compact extends InheritedWidget {
+  const _Compact(this.compact, {required super.child});
+
+  final bool compact;
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_Compact>()?.compact ?? false;
+
+  @override
+  bool updateShouldNotify(_Compact old) => compact != old.compact;
+}
+
 /// A flat card whose title shares one wrapping row with its [controls], so
 /// that no vertical space goes to a header.
 class _Section extends StatelessWidget {
@@ -826,6 +870,16 @@ class _Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final heading = Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 6,
+      children: [
+        Icon(icon, size: 20, color: theme.colorScheme.primary),
+        Text(title, style: theme.textTheme.titleMedium),
+      ],
+    );
+    // A phone scrolls anyway, so Generate can have more room around it.
+    final compact = _Compact.of(context);
     return Card(
       elevation: 0,
       margin: EdgeInsets.zero,
@@ -835,23 +889,24 @@ class _Section extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Wrap(
-              spacing: 12,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 6,
-                  children: [
-                    Icon(icon, size: 20, color: theme.colorScheme.primary),
-                    Text(title, style: theme.textTheme.titleMedium),
-                  ],
-                ),
-                ...controls,
-              ],
-            ),
-            const SizedBox(height: 4),
+            if (compact)
+              // On a phone every control gets a full-width line of its own.
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 8,
+                children: [
+                  Align(alignment: Alignment.centerLeft, child: heading),
+                  ...controls,
+                ],
+              )
+            else
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [heading, ...controls],
+              ),
+            SizedBox(height: compact ? 12 : 4),
             Align(
               alignment: AlignmentDirectional.centerEnd,
               child: FilledButton.icon(
@@ -860,7 +915,7 @@ class _Section extends StatelessWidget {
                 label: const Text('Generate'),
               ),
             ),
-            const Divider(height: 12),
+            Divider(height: compact ? 28 : 12),
             ...children,
           ],
         ),

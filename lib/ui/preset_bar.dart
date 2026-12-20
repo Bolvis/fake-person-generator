@@ -124,6 +124,9 @@ class _PresetChip extends StatelessWidget {
         onSecondaryTapDown: (d) => onMenu(context, d.globalPosition),
         onLongPressStart: (d) => onMenu(context, d.globalPosition),
         child: ChoiceChip(
+          // The check mark would widen the chip and reflow the presets
+          // after it; the fill colour already marks the selection.
+          showCheckmark: false,
           label: Text(name),
           selected: selected,
           onSelected: (_) => onApply(),

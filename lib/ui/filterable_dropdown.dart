@@ -79,19 +79,27 @@ class _FilterableDropdownState<T> extends State<FilterableDropdown<T>> {
 
   @override
   Widget build(BuildContext context) {
-    return DropdownMenu<T>(
-      controller: _text,
-      focusNode: _focus,
-      label: Text(widget.label),
-      width: widget.width,
-      menuHeight: widget.menuHeight,
-      initialSelection: widget.value,
-      enabled: widget.enabled,
-      requestFocusOnTap: true,
-      enableFilter: true,
-      dropdownMenuEntries: widget.entries,
-      onSelected: (v) {
-        if (v is T) widget.onSelected(v);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // A parent that fixes the width (a phone layout's full-width line)
+        // overrides [FilterableDropdown.width].
+        final expand = constraints.hasTightWidth;
+        return DropdownMenu<T>(
+          controller: _text,
+          focusNode: _focus,
+          label: Text(widget.label),
+          width: expand ? null : widget.width,
+          expandedInsets: expand ? EdgeInsets.zero : null,
+          menuHeight: widget.menuHeight,
+          initialSelection: widget.value,
+          enabled: widget.enabled,
+          requestFocusOnTap: true,
+          enableFilter: true,
+          dropdownMenuEntries: widget.entries,
+          onSelected: (v) {
+            if (v is T) widget.onSelected(v);
+          },
+        );
       },
     );
   }
