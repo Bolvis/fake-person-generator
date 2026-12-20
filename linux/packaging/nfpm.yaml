@@ -9,6 +9,8 @@ section: devel
 priority: optional
 maintainer: "@MAINTAINER@"
 homepage: https://github.com/Bolvis/fake-person-generator
+# Shown as the licence in software centres (RPM License tag).
+license: MIT
 description: |
   Generates safe fake test data.
   A small desktop utility that generates a fake person (name, birth date,
@@ -37,3 +39,13 @@ contents:
     dst: /usr/share/icons/hicolor/256x256/apps/@APP_ID@.png
   - src: assets/icon/app_icon.svg
     dst: /usr/share/icons/hicolor/scalable/apps/@APP_ID@.svg
+  - src: build/linux/packaging/app.metainfo.xml
+    dst: /usr/share/metainfo/@APP_ID@.metainfo.xml
+  # Where each distro expects the licence text.
+  - src: LICENSE
+    dst: /usr/share/licenses/fake-person-generator/LICENSE
+    type: license
+    packager: rpm
+  - src: LICENSE
+    dst: /usr/share/doc/fake-person-generator/copyright
+    packager: deb

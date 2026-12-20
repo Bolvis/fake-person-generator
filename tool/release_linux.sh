@@ -25,9 +25,10 @@ stage='build/linux/packaging'
 mkdir -p "$stage"
 fill() {
   sed -e "s|@VERSION@|$version|g" -e "s|@APP_ID@|$app_id|g" \
-    -e "s|@MAINTAINER@|$maintainer|g" "$1" >"$stage/$(basename "$1")"
+    -e "s|@MAINTAINER@|$maintainer|g" -e "s|@DATE@|$(date +%F)|g" "$1" >"$stage/$(basename "$1")"
 }
 fill linux/packaging/app.desktop
+fill linux/packaging/app.metainfo.xml
 fill linux/packaging/nfpm.yaml
 
 mkdir -p "$out"

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream metadata: software centres read the licence, summary and
+     screenshot from here. tool/release_linux.sh fills in the @...@ values. -->
+<component type="desktop-application">
+  <id>@APP_ID@</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Fake Person Generator</name>
+  <summary>Generate safe fake person data and IBANs for testing</summary>
+  <developer id="io.github.bolvis">
+    <name>Dawid Stasiak</name>
+  </developer>
+  <description>
+    <p>
+      A small desktop utility that generates a fake person (name, birth date,
+      email, phone, national ID number) and IBANs that pass their checksums.
+    </p>
+  </description>
+  <launchable type="desktop-id">@APP_ID@.desktop</launchable>
+  <url type="homepage">https://github.com/Bolvis/fake-person-generator</url>
+  <url type="bugtracker">https://github.com/Bolvis/fake-person-generator/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Generated person and IBAN</caption>
+      <image>https://raw.githubusercontent.com/Bolvis/fake-person-generator/main/docs/screenshot.png</image>
+    </screenshot>
+  </screenshots>
+  <categories>
+    <category>Development</category>
+    <category>Utility</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>
