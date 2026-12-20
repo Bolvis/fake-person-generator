@@ -31,11 +31,11 @@ The Flatpak (app ID `io.github.bolvis.fake_person_generator.FakePersonGenerator`
     manifest io.github.bolvis.fake_person_generator.FakePersonGenerator.yml
   ```
 
-- `build/release/<app id>.yml` downloads the tarball from the GitHub release and pins its sha256. Upload the tarball to the release first, then copy this file and `build/release/flathub.json` into the Flathub repository.
+- `build/release/<app id>.yml` downloads the tarball from the GitHub release and pins its sha256. Upload the tarball to the release first, then copy this file into the Flathub repository.
 
-Only x86_64 is built for now (`flathub.json`), because Flutter cannot build the arm64 bundle on an x86_64 machine without an arm64 sysroot.
+> **TODO (before merging this branch):** Flathub builds for both x86_64 and aarch64, but the release has only an x86_64 tarball, so the aarch64 build fails. Build an arm64 tarball, for example on a GitHub Actions `ubuntu-24.04-arm` runner or with `flutter build linux --target-platform linux-arm64 --target-sysroot <arm64 sysroot>`, and give the manifest one archive source per architecture (`only-arches`).
 
-**First submission:** fork [flathub/flathub](https://github.com/flathub/flathub), branch from `new-pr`, add the manifest and `flathub.json`, and open a pull request against `new-pr`. After review, Flathub creates the repository `flathub/io.github.bolvis.fake_person_generator.FakePersonGenerator`.
+**First submission:** fork [flathub/flathub](https://github.com/flathub/flathub), branch from `new-pr`, add the manifest, and open a pull request against `new-pr`. After review, Flathub creates the repository `flathub/io.github.bolvis.fake_person_generator.FakePersonGenerator`.
 
 **Updates:** open a pull request in that repository with the new manifest (new tarball URL and sha256).
 

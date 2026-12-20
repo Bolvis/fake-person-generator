@@ -22,6 +22,9 @@ modules:
       - ln -s /app/lib/fake-person-generator/fake_person_generator
         /app/bin/fake-person-generator
     sources:
+      # TODO(before merging the flatpak branch): Flathub also builds for
+      # aarch64, which fails with only this x86_64 tarball. Add an arm64
+      # tarball as a second source, and mark each with `only-arches`.
       - type: archive
         @SOURCE@
         sha256: @SHA256@

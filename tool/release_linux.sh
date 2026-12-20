@@ -54,7 +54,6 @@ manifest() {
 repo='https://github.com/Bolvis/fake-person-generator'
 manifest "url: $repo/releases/download/v$version/$name.tar.gz" \
   "$out/$app_id.yml"
-cp linux/packaging/flathub.json "$out/"
 mkdir -p build/flatpak
 manifest "path: ../release/$name.tar.gz" "build/flatpak/$app_id.yml"
 
