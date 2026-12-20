@@ -6,12 +6,12 @@ Release packages are uploaded to [GitHub Releases](https://github.com/Bolvis/fak
 |---|---|---|---|
 | Windows | `powershell -ExecutionPolicy Bypass -File tool/release_windows.ps1` | `-setup.exe` installer and `-portable.zip`, both with the Visual C++ runtime | Windows, [Inno Setup 6](https://jrsoftware.org/isinfo.php) |
 | macOS | `tool/release_macos.sh` | styled `.dmg` (unsigned) | a Mac |
-| Linux | `tool/release_linux.sh` | `.deb`, `.rpm`, `-linux-x86_64.tar.gz` and the Flatpak manifest | Ubuntu 26.04, [nfpm](https://nfpm.goreleaser.com/) |
+| Linux | `tool/release_linux.sh` | `-linux-x86_64.tar.gz` and the Flatpak manifest | glibc 2.44 or older (see below) |
 | Web | `flutter build web --wasm --release` | `build/web`, zip it as `-web.zip` | — |
 
-Build the Linux packages on Ubuntu 26.04: they need at least the build machine's glibc, and Fedora 45 is newer. The Flatpak runs the tarball on the `org.freedesktop.Platform` 26.08 runtime, so its glibc (2.44) is the upper limit for the build machine.
+Linux ships only as a Flatpak. It runs the tarball on the `org.freedesktop.Platform` 26.08 runtime, so the build machine's glibc must not be newer than the runtime's (2.44), for example Ubuntu 26.04 or Fedora 45.
 
-Before a Linux release, add a `<release version="…" date="…"/>` entry to [`linux/packaging/app.metainfo.xml`](../linux/packaging/app.metainfo.xml). The script stops if the version in `pubspec.yaml` has none. Flathub and software centres show this list as the release history.
+Before a Linux release, add a `<release version="…" date="…"/>` entry to [`linux/packaging/app.metainfo.xml`](../linux/packaging/app.metainfo.xml). The script stops if the version in `pubspec.yaml` has none. Flathub shows this list as the release history.
 
 ## Flathub
 

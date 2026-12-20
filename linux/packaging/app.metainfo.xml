@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- AppStream metadata: software centres and Flathub read the licence,
+<!-- AppStream metadata: Flathub reads the licence,
      summary, screenshot and release history from here.
      tool/release_linux.sh fills in the @...@ values and refuses to build a
      version that has no <release> entry below, so add one per release. -->

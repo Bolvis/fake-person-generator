@@ -19,8 +19,11 @@ The app is not signed, so macOS blocks it the first time. Right-click the app an
 
 ## Linux
 
-- **Ubuntu 26.04 LTS:** `sudo apt install ./<file>.deb`
-- **Fedora 45:** `sudo dnf install ./<file>.rpm`
+Install from [Flathub](https://flathub.org/apps/io.github.bolvis.fake_person_generator.FakePersonGenerator):
+
+```sh
+flatpak install flathub io.github.bolvis.fake_person_generator.FakePersonGenerator
+```
 
 ## Web (self-hosted)
 
@@ -36,5 +39,5 @@ Browsers will not load it straight from a `file://` path.
 
 Saved presets and the choice of visible fields are kept across restarts:
 
-- **Desktop:** `presets.json` and `settings.json` in the app's Application Support folder.
+- **Desktop:** `presets.json` and `settings.json` in the app's Application Support folder. On Linux (Flatpak) that is `~/.var/app/io.github.bolvis.fake_person_generator.FakePersonGenerator/data/io.github.bolvis.fake_person_generator.FakePersonGenerator/`.
 - **Web:** the browser's `localStorage`, for the site you opened the app on.
