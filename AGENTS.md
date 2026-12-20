@@ -69,6 +69,7 @@ flutter test --platform chrome test/web_storage_test.dart   # when touching web 
 
 - Add or update tests with every behavior change: unit tests for `lib/core` and `lib/data`, widget tests for UI.
 - After editing widgets in a running app, use hot reload to check the result.
+- GitHub Actions workflows run only when started by hand. Use `workflow_dispatch` (with inputs where a run needs parameters, such as a release tag) and never add automatic triggers such as `push`, `pull_request`, `release` or `schedule`.
 - If the Dart and Flutter MCP server (`dart mcp-server`) is available, prefer its tools for analysis, symbol lookup, running tests, formatting and pub.dev searches.
 - Commit only when asked, and only with Conventional Commit messages (see Core rules).
 - Keep the README and `docs/` in sync when user-visible behavior, countries, safety badges or the release process change.
