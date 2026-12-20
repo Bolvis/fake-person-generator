@@ -60,3 +60,7 @@ Hover over a badge in the app for details.
 - [Development](docs/DEVELOPMENT.md): running from source, tests and where data is stored.
 - [Releases](docs/RELEASES.md): building release packages and deploying the web app.
 - [AGENTS.md](AGENTS.md): coding rules for contributors and AI agents.
+
+## License
+
+[MIT](LICENSE)
