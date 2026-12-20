@@ -6,7 +6,7 @@ Release packages are uploaded to [GitHub Releases](https://github.com/Bolvis/fak
 |---|---|---|---|
 | Windows | `powershell -ExecutionPolicy Bypass -File tool/release_windows.ps1` | `-setup.exe` installer and `-portable.zip`, both with the Visual C++ runtime | Windows, [Inno Setup 6](https://jrsoftware.org/isinfo.php) |
 | macOS | `tool/release_macos.sh` | styled `.dmg` (unsigned) | a Mac |
-| Linux | `tool/release_linux.sh` | `-linux-x86_64.tar.gz` and the Flatpak manifest | glibc 2.44 or older (see below) |
+| Linux | **Linux release** workflow, or `tool/release_linux.sh` | `-linux-x86_64.tar.gz`, `-linux-aarch64.tar.gz` and the Flatpak manifest | glibc 2.44 or older (see below) |
 | Web | `flutter build web --wasm --release` | `build/web`, zip it as `-web.zip` | — |
 
 Linux ships only as a Flatpak. It runs the tarball on the `org.freedesktop.Platform` 26.08 runtime, so the build machine's glibc must not be newer than the runtime's (2.44), for example Ubuntu 26.04 or Fedora 45.
@@ -15,7 +15,7 @@ Before a Linux release, add a `<release version="…" date="…"/>` entry to [`l
 
 ## Flathub
 
-The Flatpak (app ID `io.github.bolvis.fake_person_generator.FakePersonGenerator`) repackages the `-linux-x86_64.tar.gz` from the GitHub release. Flathub builds offline, so it cannot run `flutter pub get`. The ID has five parts on purpose: Flathub checks that `io.github.<user>.<repo>` matches a real repository, turning `_` back into `-`.
+The Flatpak (app ID `io.github.bolvis.fake_person_generator.FakePersonGenerator`) repackages the `-linux-<cpu>.tar.gz` from the GitHub release. Flathub builds offline, so it cannot run `flutter pub get`. The ID has five parts on purpose: Flathub checks that `io.github.<user>.<repo>` matches a real repository, turning `_` back into `-`.
 
 `tool/release_linux.sh` writes two manifests from [`linux/packaging/flatpak.yml`](../linux/packaging/flatpak.yml):
 
@@ -31,9 +31,11 @@ The Flatpak (app ID `io.github.bolvis.fake_person_generator.FakePersonGenerator`
     manifest io.github.bolvis.fake_person_generator.FakePersonGenerator.yml
   ```
 
-- `build/release/<app id>.yml` downloads the tarball from the GitHub release and pins its sha256. Upload the tarball to the release first, then copy this file into the Flathub repository.
+- `build/release/<app id>.yml` downloads the tarballs from the GitHub release and pins their sha256. Use the copy the workflow attaches to the release, which has both CPUs, and put it in the Flathub repository.
 
-> **TODO (before merging this branch):** Flathub builds for both x86_64 and aarch64, but the release has only an x86_64 tarball, so the aarch64 build fails. Build an arm64 tarball, for example on a GitHub Actions `ubuntu-24.04-arm` runner or with `flutter build linux --target-platform linux-arm64 --target-sysroot <arm64 sysroot>`, and give the manifest one archive source per architecture (`only-arches`).
+The **Linux release** workflow ([`.github/workflows/linux-release.yml`](../.github/workflows/linux-release.yml)) builds both tarballs, x86_64 on `ubuntu-24.04` and aarch64 on `ubuntu-24.04-arm`, because Flutter cannot build the arm64 app on an x86_64 machine without an arm64 sysroot. It then writes the manifest with one source per CPU. It runs when you publish a GitHub release whose tag matches `pubspec.yaml` (for example `v1.0.2`), and attaches the tarballs and manifest to it. Run it by hand from the Actions tab to get them as workflow artifacts only. Keep `FLUTTER_VERSION` in the workflow in step with your local Flutter.
+
+Locally, `tool/release_linux.sh` builds only your machine's tarball and warns that the other CPU is missing; that is enough for testing. `tool/release_linux.sh --manifest` writes the manifests from the tarballs already in `build/release`.
 
 **First submission:** fork [flathub/flathub](https://github.com/flathub/flathub), branch from `new-pr`, add the manifest, and open a pull request against `new-pr`. After review, Flathub creates the repository `flathub/io.github.bolvis.fake_person_generator.FakePersonGenerator`.
 
