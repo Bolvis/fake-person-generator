@@ -10,7 +10,11 @@ Rules for AI agents (and people) working on Fake Person Generator, a Flutter app
    - Do not add big headers, banners, cards inside cards, or extra explanation text. Use tooltips for details.
    - Before adding a new control, check whether an existing one can do the job.
    - Check new UI at a small window size. It must not overflow or need scrolling for the main content.
-2. **Use Conventional Commits** for every commit message: `<type>(<optional scope>): <summary>`.
+2. **Keep the UI still.** Interacting with a control must not move other controls.
+   - A state change (selected, hovered, copied, loading) must not change a widget's size. For example, preset chips show selection by colour, not by an added check mark.
+   - Pin controls that users reach for repeatedly (Regenerate, Visible fields, Generate) so they stay in place when content around them grows or wraps.
+   - Cover layout stability with a widget test that compares positions before and after the interaction.
+3. **Use Conventional Commits** for every commit message: `<type>(<optional scope>): <summary>`.
    - Types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `style`, `chore`, `build`, `ci`.
    - Summary: imperative mood, lower case, no full stop, at most about 72 characters. Example: `feat(iban): copy IBAN without whitespace`.
    - Scopes used in this project: `ui`, `person`, `iban`, `phone`, `ssn`, `presets`, `web`, `countries`.
