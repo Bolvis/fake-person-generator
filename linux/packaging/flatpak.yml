@@ -1,0 +1,27 @@
+# Flatpak manifest for Flathub. tool/release_linux.sh fills in the @...@
+# values and writes the result to build/release/@APP_ID@.yml; copy that
+# file into the app's repository on GitHub (flathub/@APP_ID@).
+# The app is repackaged from the release tarball, because Flathub builds
+# offline and cannot run `flutter pub get`.
+id: @APP_ID@
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: fake-person-generator
+finish-args:
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+modules:
+  - name: fake-person-generator
+    buildsystem: simple
+    build-commands:
+      - cp -a lib share /app/
+      - mkdir -p /app/bin
+      - ln -s /app/lib/fake-person-generator/fake_person_generator
+        /app/bin/fake-person-generator
+    sources:
+      - type: archive
+        @SOURCE@
+        sha256: @SHA256@

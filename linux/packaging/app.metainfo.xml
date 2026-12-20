@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- AppStream metadata: software centres read the licence, summary and
-     screenshot from here. tool/release_linux.sh fills in the @...@ values. -->
+<!-- AppStream metadata: software centres and Flathub read the licence,
+     summary, screenshot and release history from here.
+     tool/release_linux.sh fills in the @...@ values and refuses to build a
+     version that has no <release> entry below, so add one per release. -->
 <component type="desktop-application">
   <id>@APP_ID@</id>
   <metadata_license>MIT</metadata_license>
@@ -12,25 +14,46 @@
   </developer>
   <description>
     <p>
-      A small desktop utility that generates a fake person (name, birth date,
-      email, phone, national ID number) and IBANs that pass their checksums.
+      A small utility that generates test data that looks real and passes
+      real validation, without belonging to a real person.
     </p>
+    <ul>
+      <li>A fake person: name, birth date, email, phone and national ID
+        number, for several countries</li>
+      <li>IBANs that pass their MOD-97 checksum</li>
+      <li>Each value labelled with how safe it is to use: reserved for
+        fiction, from a test range, or valid in format only</li>
+      <li>One-click copy, and presets for the settings you use most</li>
+    </ul>
   </description>
   <launchable type="desktop-id">@APP_ID@.desktop</launchable>
   <url type="homepage">https://github.com/Bolvis/fake-person-generator</url>
   <url type="bugtracker">https://github.com/Bolvis/fake-person-generator/issues</url>
+  <url type="vcs-browser">https://github.com/Bolvis/fake-person-generator</url>
   <screenshots>
     <screenshot type="default">
       <caption>Generated person and IBAN</caption>
-      <image>https://raw.githubusercontent.com/Bolvis/fake-person-generator/main/docs/screenshot.png</image>
+      <image>https://raw.githubusercontent.com/Bolvis/fake-person-generator/v@VERSION@/docs/screenshot.png</image>
     </screenshot>
   </screenshots>
+  <branding>
+    <color type="primary" scheme_preference="light">#c5d2ff</color>
+    <color type="primary" scheme_preference="dark">#2e2363</color>
+  </branding>
   <categories>
     <category>Development</category>
     <category>Utility</category>
   </categories>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
   <content_rating type="oars-1.1"/>
   <releases>
-    <release version="@VERSION@" date="@DATE@"/>
+    <release version="1.0.1" date="2026-12-20"/>
+    <release version="1.0.0" date="2026-12-18"/>
   </releases>
 </component>
