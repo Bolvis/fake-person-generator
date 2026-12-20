@@ -8,6 +8,10 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+  # TODO(before merging the flatpak branch): remove. Lets the workflow run
+  # before it exists on main, where manual runs need it to be.
+  push:
+    branches: [flatpak]
 
 permissions:
   contents: write
